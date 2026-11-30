@@ -283,6 +283,218 @@ export async function checkGame(app, capture, reloaded = false) {
       step(17);
       continue;
     }
+    if (site.id === 'summer') {
+      const summer = document.querySelector('.summer-lake');
+      assert(summer?.open && !dialog.open && game.modal() && traveller.position.distanceTo(feet) < .001,
+        '夏季宝箱应进入湖畔空间灰模，并暂停地图移动');
+      const originalRender = app.renderer.render;
+      const shadowMap = app.renderer.shadowMap;
+      const shadowSettings = [shadowMap.enabled, shadowMap.type, shadowMap.autoUpdate, shadowMap.needsUpdate];
+      let lake, camera;
+      app.renderer.render = function (scene, view) {
+        if (scene.name === 'summer-lake' && !lake) { lake = scene; camera = view; }
+        return originalRender.call(this, scene, view);
+      };
+      const walk = (code, frames) => {
+        summer.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true }));
+        step(frames);
+        summer.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
+      };
+      try {
+        render(0);
+        const loadedModels = await lake?.userData.modelsReady;
+        assert(loadedModels?.length === 10, `夏季宝箱应载入全部 Blender 资产，实际载入 ${loadedModels}`);
+        render(0);
+        const authored = (id) => lake.getObjectByName('summer-model-' + id);
+        for (const id of ['castle-sanctuary', 'ceremony-bridge', 'front-courtyard', 'main-stage', 'wedding-arch', 'vow-arch']) {
+          const model = authored(id);
+          let hasDetails = false;
+          model?.traverse((object) => { hasDetails ||= object.isMesh && object.userData.authored === true; });
+          assert(hasDetails, `${id} 应显示 Blender 建模细节`);
+        }
+        let hasCourtyardRailing = false;
+        authored('front-courtyard').traverse((object) => {
+          hasCourtyardRailing ||= object.isInstancedMesh && object.count === 96;
+        });
+        assert(hasCourtyardRailing, 'GLB 前庭应保留两侧和后沿的全部栏杆柱');
+        const player = lake?.getObjectByName('summer-player');
+        const partner = lake?.getObjectByName('summer-partner');
+        const landmarks = lake?.getObjectByName('summer-landmarks');
+        assert(player && partner && landmarks?.children.length === 6, '应有双人出生点与六个场景节点');
+        const sun = lake.getObjectByName('summer-morning-sun');
+        assert(sun?.castShadow && sun.shadow.map?.depthTexture
+          && lake.getObjectByName('summer-shoreline').receiveShadow && player.children.some((part) => part.castShadow),
+        '晨光应生成地面与人物实际使用的阴影贴图');
+        assert(shadowSettings.every((value, i) => value === [shadowMap.enabled, shadowMap.type, shadowMap.autoUpdate, shadowMap.needsUpdate][i]),
+          '夏季渲染后应恢复地图的阴影设置');
+        const castle = lake.getObjectByName('summer-castle');
+        const peak = authored('golden-snow-peak').getObjectByName('summer-golden-peak');
+        const bridge = lake.getObjectByName('summer-bridge');
+        const visible = (object, height) => {
+          const point = object.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, height, 0)).project(camera);
+          return Math.abs(point.x) < 1 && Math.abs(point.y) < 1 && Math.abs(point.z) < 1;
+        };
+        assert(castle && peak && bridge && visible(castle, 7) && visible(peak, 24) && visible(bridge, 0),
+          '出生机位应取到桥、城堡和主雪峰');
+        const petals = lake.getObjectByName('summer-drifting-petals');
+        const spray = lake.getObjectByName('summer-fountain-droplets');
+        const balloons = lake.getObjectByName('summer-wedding-balloons');
+        const crestGlow = lake.getObjectByName('summer-sunrise-halo');
+        const mountainMist = lake.getObjectByName('summer-mountain-mist');
+        assert(lake.getObjectByName('summer-shore-pines')?.isInstancedMesh
+          && !lake.getObjectByName('summer-snow-pines') && crestGlow?.material.uniforms.time,
+        '松树应沿两岸分布，远处雪山应有峰脊辉光');
+        assert(lake.getObjectByName('summer-floral-gate') && petals?.isInstancedMesh && spray?.isInstancedMesh
+          && balloons?.isInstancedMesh && balloons.count > 10, '开箱后应有花艺拱门、喷泉水滴、花瓣和庆典气球');
+        const petalHeight = petals.instanceMatrix.array[13];
+        const dropletHeight = spray.instanceMatrix.array[13];
+        const balloonHeight = balloons.instanceMatrix.array[13];
+        const haloTime = crestGlow.material.uniforms.time.value;
+        const mistTime = mountainMist?.children[0]?.material.uniforms.time;
+        assert(mistTime && new Set(mountainMist.children.map((cloud) => cloud.position.z)).size >= 3,
+          '云雾应分布在多层山腰和山谷');
+        const mistStart = mistTime.value;
+        step(12);
+        assert(petals.instanceMatrix.array[13] !== petalHeight && spray.instanceMatrix.array[13] !== dropletHeight,
+          '场景更新应推进花瓣和喷泉动画');
+        assert(balloons.instanceMatrix.array[13] !== balloonHeight, '气球应随场景更新轻轻飘动');
+        assert(crestGlow.material.uniforms.time.value > haloTime, '峰脊辉光应由场景循环更新');
+        assert(mistTime.value > mistStart, '山间云雾应由场景循环缓慢推进');
+        render(0);
+        await capture('summer-blockout-arrival.png');
+        const shorePines = lake.getObjectByName('summer-shore-pines');
+        const frameRay = new THREE.Raycaster();
+        const checkShoreView = async (side) => {
+          step(24);
+          render(0);
+          await capture('summer-shore-' + side + '.png');
+          const portal = castle.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 4.25, 6.5));
+          const direction = portal.sub(camera.position);
+          frameRay.set(camera.position, direction.clone().normalize());
+          frameRay.far = direction.length();
+          assert(!frameRay.intersectObject(shorePines).length, '湖岸松林不应遮住城堡正门');
+          frameRay.far = Infinity;
+          for (const x of [-.955, .955]) {
+            let edgeHasMountains = false;
+            for (let y = .27; y <= .83; y += .035) {
+              frameRay.setFromCamera(new THREE.Vector2(x, y), camera);
+              if (frameRay.intersectObject(peak).some(({ point }) => point.y > 16)) {
+                edgeHasMountains = true;
+                break;
+              }
+            }
+            assert(edgeHasMountains, '走到湖岸两侧时，雪山应延伸过视野边缘');
+          }
+        };
+        walk('KeyS', 58);
+        walk('KeyD', 160);
+        walk('KeyW', 62);
+        assert(player.position.x > 14, '应能走到右岸视角');
+        await checkShoreView('right');
+        walk('KeyS', 62);
+        walk('KeyA', 320);
+        walk('KeyW', 62);
+        assert(player.position.x < -14, '应能走到左岸视角');
+        await checkShoreView('left');
+        walk('KeyS', 62);
+        walk('KeyD', 160);
+        walk('KeyW', 58);
+        walk('KeyW', 135);
+        assert(player.position.z > -5 && player.position.z < 7 && partner.position.distanceTo(player.position) < 2,
+          '两人应能从湖岸一起登桥');
+        render(0);
+        await capture('summer-blockout-bridge.png');
+        walk('KeyA', 65);
+        assert(Math.abs(player.position.x) < 2.8, '桥上的人物不能走进水里');
+        walk('KeyW', 293);
+        assert(player.position.z < -23 && partner.position.z < -22, '两人应能走过桥抵达城堡前庭');
+        render(0);
+        await capture('summer-blockout-courtyard.png');
+        walk('KeyD', 24);
+        const stageFloor = lake.getObjectByName('summer-ceremony-stage');
+        walk('KeyW', 102);
+        assert(stageFloor.getWorldPosition(new THREE.Vector3()).distanceTo(player.position) < 1.5,
+          '两人应能穿过城堡入口抵达仪式台');
+        render(0);
+        await capture('summer-blockout-ceremony.png');
+        const ceremonyCameraPosition = camera.position.clone();
+        const ceremonyCameraRotation = camera.quaternion.clone();
+        camera.position.set(3.65, 2.62, -30.65);
+        camera.lookAt(0, 1.78, -35.74);
+        camera.updateMatrixWorld();
+        landmarks.visible = false;
+        render(0);
+        await capture('summer-core-sanctuary.png');
+        landmarks.visible = true;
+        camera.position.copy(ceremonyCameraPosition);
+        camera.quaternion.copy(ceremonyCameraRotation);
+        camera.updateMatrixWorld();
+        walk('KeyS', 91);
+        walk('KeyD', 122);
+        walk('KeyW', 230);
+        assert(player.position.z < -41 && partner.position.z < -40, '两人应能绕过城堡抵达未来露台');
+        walk('KeyA', 105);
+        step(30);
+        assert(Math.abs(player.position.x) < 2 && partner.position.distanceTo(player.position) < 2,
+          '两人应能并肩走到未来信箱旁');
+        render(0);
+        await capture('summer-blockout-terrace.png');
+        const goal = new THREE.Vector3(-.8, 0, -45);
+        const ndc = goal.clone().project(camera);
+        const bounds = summer.getBoundingClientRect();
+        const tap = { clientX: bounds.left + (ndc.x + 1) * bounds.width / 2,
+          clientY: bounds.top + (1 - ndc.y) * bounds.height / 2,
+          bubbles: true, pointerId: 14, pointerType: 'touch', isPrimary: true, button: 0 };
+        summer.dispatchEvent(new PointerEvent('pointerdown', tap));
+        summer.dispatchEvent(new PointerEvent('pointerup', tap));
+        step(46);
+        assert(player.position.distanceTo(goal) < .3, '点按地面应让人物走到目标附近');
+        camera.position.set(0, 25, 32);
+        camera.lookAt(0, 10, -47);
+        camera.updateMatrixWorld();
+        render(0);
+        await capture('summer-valley-overlook.png');
+        const overviewFov = camera.fov;
+        camera.position.set(-23, 18, -24);
+        camera.lookAt(-58, 20, -302);
+        camera.fov = 24;
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+        render(0);
+        await capture('summer-golden-ridges.png');
+        camera.fov = overviewFov;
+        camera.updateProjectionMatrix();
+        for (const landmark of landmarks.children) {
+          const marker = landmark.children.find((object) => object.isSprite);
+          marker.material.depthTest = false;
+          marker.renderOrder = 2;
+          marker.scale.multiplyScalar(2.4);
+        }
+        camera.position.set(0, 101, 0);
+        camera.lookAt(0, 0, -12);
+        camera.updateMatrixWorld();
+        render(0);
+        await capture('summer-blockout-layout.png');
+        let released = false;
+        let releasedShadows = false;
+        authored('ceremony-bridge').traverse((object) => {
+          object.geometry?.addEventListener('dispose', () => { released = true; });
+        });
+        sun.shadow.map.addEventListener('dispose', () => { releasedShadows = true; });
+        summer.querySelector('[data-summer-keepsake]').click();
+        assert(released && releasedShadows && !summer.open && dialog.open, '打开纪念页时应释放灰模与阴影贴图并切换视图');
+        const image = dialog.querySelector('img');
+        assert(image && dialog.textContent.includes('夏季测试文案'), '夏季纪念页应保留导入的照片和文案');
+        await image.decode();
+        key('Escape');
+        assert(!dialog.open && !game.modal(), '夏季纪念页应可退出');
+        key('KeyF');
+        assert(summer.open, '夏季宝箱应可重新进入灰模');
+        key('Escape');
+        assert(!summer.open && !game.modal() && document.activeElement === canvas, '退出灰模应恢复地图焦点和输入');
+      } finally { app.renderer.render = originalRender; }
+      continue;
+    }
     if (site.id === 'autumn') {
       const autumn = document.querySelector('.autumn-avenue');
       assert(autumn.open && !dialog.open && game.modal() && traveller.position.distanceTo(feet) < .001,
@@ -333,14 +545,6 @@ export async function checkGame(app, capture, reloaded = false) {
       key('Escape');
       continue;
     }
-    assert(dialog.open && game.modal() && traveller.position.distanceTo(feet) < 0.001, '开箱时应停在原地：' + site.id);
-    const image = dialog.querySelector('img');
-    assert(image, '开箱未显示导入的照片：' + site.id);
-    await image.decode();
-    key('Escape'); assert(!dialog.open, 'ESC 无法关闭宝箱');
-    key('KeyF');
-    assert(dialog.open && dialog.querySelector('img'), '重复开箱应直接查看内容');
-    key('Escape');
   }
   assert(apparel.size === 4 && parasols.size === 4, '四季服装和伞需要独立造型');
   assert(progress.treasureCount() === 4, '重复查看影响开启数量');

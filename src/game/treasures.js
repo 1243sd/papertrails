@@ -131,6 +131,9 @@ export function createTreasures({ world, materials, traveller, progress, seed, c
     if (id === 'spring' && game?.spring) {
       ui.prompt('');
       game.spring.open();
+    } else if (id === 'summer' && game?.summer) {
+      ui.prompt('');
+      game.summer.open(() => ui.showTreasure(id, settings.seasons[id]));
     } else if (id === 'autumn' && game?.autumn) {
       ui.prompt('');
       game.autumn.open();

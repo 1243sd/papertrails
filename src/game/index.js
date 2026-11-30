@@ -12,6 +12,7 @@ import { createLanterns } from './lanterns.js';
 import { createAtlasMap } from './atlasmap.js';
 import { createTreasures } from './treasures.js';
 import { createSpring } from './seasons/spring/index.js';
+import { createSummer } from './seasons/summer/index.js';
 import { createAutumn } from './seasons/autumn/index.js';
 import { createWinter } from './winter/index.js';
 
@@ -30,9 +31,10 @@ export function createGame(deps) {
   game.atlasmap = createAtlasMap(ctx);
   game.treasures = createTreasures(ctx);
   game.spring = deps.treasureUI === false ? null : createSpring(ctx);
+  game.summer = deps.treasureUI === false ? null : createSummer(ctx);
   game.autumn = deps.treasureUI === false ? null : createAutumn(ctx);
   game.winter = deps.treasureUI === false ? null : createWinter(ctx);
-  const scenes = [game.spring, game.autumn, game.winter];
+  const scenes = [game.spring, game.summer, game.autumn, game.winter];
   game.treasureScene = () => scenes.find((season) => season?.active) ?? null;
   const parts = [game.scraps, game.lanterns, game.atlasmap, game.treasures];
   let lastCx = NaN;
