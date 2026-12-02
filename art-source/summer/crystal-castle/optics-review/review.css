@@ -1,0 +1,55 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, "Microsoft YaHei", sans-serif;
+  color: #f3e6db;
+  background: #161a26;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(1420px, 100%); margin: auto; padding: 25px clamp(16px, 3vw, 44px) 24px; }
+header p { margin: 0 0 5px; color: #d8b796; font-size: .78rem; letter-spacing: .17em; }
+h1 { margin: 0 0 18px; font: 500 clamp(1.45rem, 4vw, 2.1rem)/1.2 Georgia, "Songti SC", SimSun, serif; }
+
+#viewport {
+  position: relative;
+  height: clamp(400px, calc(100dvh - 214px), 830px);
+  overflow: hidden;
+  background: #292b40;
+  border: 1px solid #635a68;
+  border-radius: 9px;
+  isolation: isolate;
+}
+#viewport canvas { display: block; width: 100%; height: 100%; outline-offset: -4px; }
+#status { position: absolute; top: 48%; width: 100%; text-align: center; padding: 0 14px; }
+nav { position: absolute; z-index: 1; top: 13px; left: 13px; display: flex; flex-wrap: wrap; gap: 5px; }
+.optical-switches { position: absolute; z-index: 1; top: 13px; right: 13px; display: flex; gap: 5px; }
+.hint { position: absolute; z-index: 1; bottom: 13px; right: 15px; font-size: .75rem; color: #e3dbe1; pointer-events: none; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; margin-top: 14px; }
+fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
+fieldset:last-child { flex: 1 1 210px; max-width: 400px; }
+legend { margin-bottom: 6px; color: #cfc4cd; font-size: .77rem; }
+.options { display: flex; align-items: center; gap: 6px; }
+button {
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid #66596c;
+  border-radius: 5px;
+  background: #242431ed;
+  color: #eae1e5;
+  font: inherit;
+  font-size: .82rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button:hover { border-color: #d3ac8d; }
+button[aria-pressed="true"] { background: #453a45; color: #ffe5c6; border-color: #ceaa87; }
+button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px solid #ffd39e; }
+input { width: 100%; accent-color: #e5b695; cursor: ew-resize; }
+@media (max-width: 530px) {
+  #viewport { height: 62dvh; min-height: 350px; }
+  nav { top: 8px; left: 8px; }
+  .optical-switches { top: auto; bottom: 9px; left: 8px; right: auto; }
+  button { padding-inline: 8px; }
+}

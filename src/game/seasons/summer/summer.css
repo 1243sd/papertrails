@@ -40,7 +40,7 @@ body:has(.summer-lake[open]) #hint { visibility: hidden; }
 
 .summer-lake p { margin: 0; }
 .summer-lake header p { color: #f3e5ca; }
-.summer-lake .summer-actions { display: flex; gap: .35rem; }
+.summer-lake .summer-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .35rem; }
 
 .summer-lake button,
 .summer-lake #summer-movement {
@@ -52,7 +52,9 @@ body:has(.summer-lake[open]) #hint { visibility: hidden; }
 
 .summer-lake button {
   padding: .4rem .66rem;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  text-align: center;
   font: inherit;
   cursor: pointer;
   pointer-events: auto;

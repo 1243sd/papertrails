@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>水晶婚礼城堡 · 拱门光照小样</title>
+  <link rel="stylesheet" href="./review.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p>夏季宝箱 · 水晶婚礼城堡</p>
+      <h1>水晶拱门光照小样</h1>
+    </header>
+    <div id="viewport" aria-label="可旋转的三维哥特式水晶拱门">
+      <p id="status" role="status">正在加载拱门</p>
+      <nav aria-label="观察角度">
+        <button data-view="front">正面</button>
+        <button data-view="angle" aria-pressed="true">斜侧</button>
+        <button data-view="side">侧面</button>
+        <button data-view="inside">门洞</button>
+        <button data-view="rose">花窗</button>
+        <button data-view="facets">切面</button>
+      </nav>
+      <div class="optical-switches" aria-label="折射与灯光">
+        <button id="caustics" aria-pressed="true">晶体折射光</button>
+        <button id="warm-lights" aria-pressed="true">暖灯</button>
+      </div>
+      <span class="hint">拖动旋转 · 滚轮缩放</span>
+    </div>
+    <div class="controls">
+      <fieldset>
+        <legend>墙体材质</legend>
+        <div class="options">
+          <button data-wall="pearl">珍珠白</button>
+          <button data-wall="opal" aria-pressed="true">微透欧泊</button>
+          <button data-wall="mist">半透晶体</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>环境光照</legend>
+        <div class="options">
+          <button data-light="sky">柔和天光</button>
+          <button data-light="sun" aria-pressed="true">金色斜阳</button>
+          <button data-light="night">婚礼夜色</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>切面水晶</legend>
+        <div class="options">
+          <button data-crystal="ice">冰蓝透明</button>
+          <button data-crystal="rainbow" aria-pressed="true">蓝紫粉虹彩</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>光照进度</legend>
+        <div class="options timeline">
+          <button id="play" aria-pressed="true">暂停</button>
+          <input id="phase" type="range" min="0" max="1" step=".001" value=".22" aria-label="光照进度">
+        </div>
+      </fieldset>
+    </div>
+  </main>
+  <script type="module" src="./review.js"></script>
+</body>
+</html>

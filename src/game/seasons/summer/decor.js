@@ -1,12 +1,11 @@
 import * as THREE from 'three';
+import { summerGust } from './silk-wind.js';
 
 const gateZ = 11.95;
-const fountainZ = -22.68;
-const fountainX = 6.70;
-const fountainSide = [-1, 1];
+const sides = [-1, 1];
 const tau = Math.PI * 2;
 
-export function buildSummerDecor(scene, { mesh, group, standard }, quality) {
+export function buildSummerDecor(scene, { mesh, group, standard }, shoreOnly = false) {
   const gate = group(scene, 'summer-floral-gate', 0, gateZ);
   const root = group(scene, 'summer-ceremony-decor');
   const ivory = standard('#f6e8cd');
@@ -56,7 +55,7 @@ export function buildSummerDecor(scene, { mesh, group, standard }, quality) {
     piece(gate, arch, ivory, 0, 3.62, z, 1, .70, 1);
     piece(gate, crest, gold, 0, 3.62, z + .037, 1, .70, 1);
   }
-  for (const side of fountainSide) {
+  for (const side of sides) {
     const x = side * 3.66;
     piece(gate, column, ivory, x, .21, 0, .44, .40, .44);
     piece(gate, column, ivory, x, 1.96, 0, .165, 3.37, .165);
@@ -127,11 +126,12 @@ export function buildSummerDecor(scene, { mesh, group, standard }, quality) {
     }
   }
   gate.add(foliage, petals);
+  if (shoreOnly) return { update };
   lantern(root, 0, 4.74, -32.5, 1.60, 2.12);
   lantern(root, -1.35, 4.78, -36.45, 1.56, 1.05);
   lantern(root, 1.35, 4.78, -36.45, 1.56, 1.05);
 
-  for (const side of fountainSide) {
+  for (const side of sides) {
     for (const z of [-12.5, -2.5, 2.5]) {
       const ribbon = new THREE.PlaneGeometry(1, 1, 24, 2);
       const points = ribbon.attributes.position;
@@ -142,6 +142,7 @@ export function buildSummerDecor(scene, { mesh, group, standard }, quality) {
       }
       ribbon.computeVertexNormals();
       mesh(root, ribbon, silk, 0, 0, 0);
+      cloths.push({ points, rest: points.array.slice(), side, railing: true });
     }
   }
 
@@ -155,67 +156,23 @@ export function buildSummerDecor(scene, { mesh, group, standard }, quality) {
     }
   }
 
-  const basin = new THREE.LatheGeometry([[.01, .05], [1.49, .05], [1.69, .16], [1.70, .41],
-    [1.60, .48], [1.47, .48], [1.44, .34], [.01, .34]].map(([x, y]) => new THREE.Vector2(x, y)), 40);
-  const bowl = new THREE.LatheGeometry([[.01, 0], [.36, 0], [.49, .106], [.52, .18], [.59, .22],
-    [.54, .25], [.48, .21], [.01, .11]].map(([x, y]) => new THREE.Vector2(x, y)), 24);
-  const pool = new THREE.MeshStandardMaterial({ color: '#88b6bf', roughness: .18, metalness: .28, emissive: '#697f8b', emissiveIntensity: .17 });
-  const water = new THREE.MeshBasicMaterial({ color: '#def7fb', transparent: true, opacity: .64, depthWrite: false });
-  const jetCount = 8;
-  const beads = quality === 'low' ? 4 : 6;
-  const drops = new THREE.InstancedMesh(drop, crystal, 2 * jetCount * beads);
-  drops.name = 'summer-fountain-droplets';
-  drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  drops.frustumCulled = false;
-  root.add(drops);
-  const arcs = [];
-  for (const side of fountainSide) {
-    const x = side * fountainX;
-    mesh(root, basin, ivory, x, 0, fountainZ);
-    band(root, gold, x, .448, fountainZ, 1.59, .39);
-    piece(root, new THREE.CylinderGeometry(1.48, 1.48, .019, 34), pool, x, .393, fountainZ, 1, 1, 1);
-    piece(root, column, ivory, x, .76, fountainZ, .34, .79, .34);
-    mesh(root, bowl, ivory, x, 1.06, fountainZ);
-    piece(root, column, gold, x, 1.40, fountainZ, .09, .32, .09);
-    mesh(root, bowl, ivory, x, 1.58, fountainZ).scale.set(.55, .7, .55);
-    for (let i = 0; i < jetCount; i++) {
-      const a = i * tau / jetCount;
-      const dx = Math.cos(a), dz = Math.sin(a);
-      const curve = new THREE.QuadraticBezierCurve3(
-        new THREE.Vector3(x + dx * .12, 1.78, fountainZ + dz * .12),
-        new THREE.Vector3(x + dx * .50, 2.60, fountainZ + dz * .50),
-        new THREE.Vector3(x + dx * 1.30, .425, fountainZ + dz * 1.30),
-      );
-      mesh(root, new THREE.TubeGeometry(curve, 14, .019, 5, false), water, 0, 0, 0);
-      arcs.push(curve);
-    }
-  }
-
-  const point = new THREE.Vector3();
   function update(time) {
-    for (const { points, rest, side } of cloths) {
+    const gust = summerGust(time);
+    for (const { points, rest, side, railing } of cloths) {
       for (let i = 0; i < points.count; i++) {
+        if (railing) {
+          const t = i % 25 / 24;
+          points.setX(i, rest[i * 3] + side * .15 * Math.sin(t * Math.PI) * Math.sin(time * 2.7 + t * 5));
+          continue;
+        }
         const v = Math.floor(i / 13) / 24;
-        points.setZ(i, rest[i * 3 + 2] + Math.sin(time * 1.43 + v * 6 + side + i % 13 * .21) * .11 * v);
+        points.setZ(i, rest[i * 3 + 2] + Math.sin(time * 1.83 + v * 6 + side + i % 13 * .21) * (.1 + .21 * gust) * v);
       }
       points.needsUpdate = true;
     }
-    for (const [i, curve] of arcs.entries()) {
-      for (let j = 0; j < beads; j++) {
-        const p = (time * .91 + j / beads + i * .137) % 1;
-        curve.getPoint(p, point);
-        form.position.copy(point);
-        form.rotation.set(0, 0, p);
-        form.scale.set(.035, .066, .035);
-        form.updateMatrix();
-        drops.setMatrixAt(i * beads + j, form.matrix);
-      }
-    }
-    drops.instanceMatrix.needsUpdate = true;
   }
   return {
     update,
-    obstacles: [[-3.66, gateZ, .64, .64], [3.66, gateZ, .64, .64],
-      [-fountainX, fountainZ, 1.98, 1.98], [fountainX, fountainZ, 1.98, 1.98]],
+    obstacles: [[-3.66, gateZ, .64, .64], [3.66, gateZ, .64, .64]],
   };
 }

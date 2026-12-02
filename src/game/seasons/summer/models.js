@@ -39,12 +39,27 @@ export function disposeSummerMeshes(root, ignoreMesh = null) {
   }
 }
 
-export function loadSummerModels(scene, lake, sun, isDisposed) {
-  const slots = [...summerModelSlots(scene), ['lake-surface', lake, []]];
+export function loadSummerModels(scene, lake, sun, isDisposed, finishCastle, shadeMountain) {
+  const replaced = new Set(['ceremony-bridge','front-courtyard','main-stage']);
+  const slots = [...summerModelSlots(scene).filter(([id])=>!replaced.has(id)), ['lake-surface', lake, []]];
+  const folder = import.meta.env.BASE_URL+'models/summer/';
   return Promise.all(slots.map(async ([id, parent, fallback]) => {
     let model;
     try {
-      ({ scene: model } = await loader.loadAsync(`${import.meta.env.BASE_URL}models/summer/summer-${id}.glb`));
+      let navigation;
+      if (id === 'castle-sanctuary') {
+        const [asset,walk] = await Promise.all([
+          fetch(folder+'summer-crystal-castle-detail.glb.bin'),
+          fetch(folder+'summer-crystal-castle-walk.json'),
+        ]);
+        if (!asset.ok || !walk.ok) throw new Error(`Detailed castle data did not load (${asset.status}, ${walk.status})`);
+        const archive = asset.body.pipeThrough(new DecompressionStream('gzip'));
+        const [glb,layout] = await Promise.all([new Response(archive).arrayBuffer(),walk.json()]);
+        ({scene:model}=await loader.parseAsync(glb,folder));
+        navigation=layout;
+      } else {
+        ({ scene: model } = await loader.loadAsync(folder+`summer-${id}.glb`));
+      }
       if (isDisposed()) { disposeSummerMeshes(model); return false; }
       if (parent === lake) {
         const surface = model.getObjectByName('summer-water-plane');
@@ -56,6 +71,13 @@ export function loadSummerModels(scene, lake, sun, isDisposed) {
         return true;
       }
       const mountain = id === 'mountain-range' || id === 'golden-snow-peak';
+      if (id === 'lake-shore') {
+        // The runtime terrain includes the extended entrance garden.
+        for (const name of ['summer-island','summer-shoreline']) {
+          const previous = model.getObjectByName(name);
+          if (previous) previous.visible = false;
+        }
+      }
       model.traverse((object) => {
         if (!object.isMesh) return;
         const source = object.userData.cast === undefined ? object.parent.userData : object.userData;
@@ -66,14 +88,19 @@ export function loadSummerModels(scene, lake, sun, isDisposed) {
           if (mountain) object.material.fog = false;
         }
       });
+      if (mountain) shadeMountain(model);
       model.name = 'summer-model-' + id;
       parent.add(model);
-      for (const object of fallback) object.visible = false;
+      if (id === 'castle-sanctuary') finishCastle?.(model,navigation);
+      for (const object of fallback) if(object && object.name !== 'summer-shoreline') object.visible = false;
       sun.shadow.needsUpdate = true;
       return true;
     } catch (error) {
-      if (model) disposeSummerMeshes(model);
-      if (!isDisposed()) console.warn(`Using summer blockout for ${id}.`, error);
+      if (model) {
+        model.removeFromParent();
+        disposeSummerMeshes(model);
+      }
+      if (!isDisposed()) console.warn(`Summer scene asset failed to load: ${id}.`, error);
       return false;
     }
   })).then((loaded) => slots.filter((_, index) => loaded[index]).map(([id]) => id));

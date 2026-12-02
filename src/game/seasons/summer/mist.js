@@ -100,5 +100,9 @@ export function addMountainMist(scene) {
     mist.add(cloud);
   }
   scene.add(mist);
-  return (elapsed) => { time.value = elapsed; };
+  return (elapsed, night) => {
+    time.value = elapsed;
+    material.uniforms.cool.value.setHex(night ? 0x7086b7 : 0xa6acc7);
+    material.uniforms.peach.value.setHex(night ? 0x9caacb : 0xeec9c5);
+  };
 }

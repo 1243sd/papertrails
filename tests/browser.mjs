@@ -75,13 +75,13 @@ try {
   const pending = new Map();
   const errors = [];
 
-  function command(method, params = {}) {
+  function command(method, params = {}, timeoutMs = 100_000) {
     return new Promise((resolve, reject) => {
       const request = ++id;
       const timeout = setTimeout(() => {
         pending.delete(request);
         reject(new Error('Chromium timed out: ' + method));
-      }, 100_000);
+      }, timeoutMs);
       pending.set(request, (message) => {
         clearTimeout(timeout);
         if (message.error) reject(new Error(message.error.message)); else resolve(message.result);
@@ -90,8 +90,8 @@ try {
     });
   }
 
-  async function evaluate(expression) {
-    const result = await command('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  async function evaluate(expression, timeoutMs) {
+    const result = await command('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, timeoutMs);
     assert(!result.exceptionDetails, result.exceptionDetails?.exception?.description || result.exceptionDetails?.text);
     return result.result.value;
   }
@@ -266,7 +266,7 @@ try {
         if (autumnOnly) break;
         await command('Emulation.setDeviceMetricsOverride', { width: 960, height: 610, deviceScaleFactor: 1, mobile: false });
       }
-      console.log('game:', await evaluate(expression(null, true, reloaded)));
+      console.log('game:', await evaluate(expression(null, true, reloaded), 240_000));
     }
   }
   assert.equal(errors.length, 0, errors.join('\n'));

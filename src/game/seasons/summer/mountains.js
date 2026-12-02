@@ -3,6 +3,23 @@ import * as THREE from 'three';
 const columns = 244;
 const rows = 60;
 
+export function ridgeHeightAt(mesh, x, z) {
+  const positions = mesh.geometry.attributes.position;
+  const rowSize = columns + 1;
+  const x0 = positions.getX(0), z0 = positions.getZ(0);
+  const u = (x - mesh.position.x - x0) * columns / (positions.getX(columns) - x0);
+  const v = (z - mesh.position.z - z0) * rows / (positions.getZ(rows * rowSize) - z0);
+  if (u < 0 || u > columns || v < 0 || v > rows) return -Infinity;
+  const col = Math.min(columns - 1, Math.floor(u)), row = Math.min(rows - 1, Math.floor(v));
+  const index = row * rowSize + col;
+  const s = u - col, t = v - row;
+  const near = positions.getY(index), right = positions.getY(index + 1);
+  const left = positions.getY(index + rowSize), far = positions.getY(index + rowSize + 1);
+  return mesh.position.y + (s + t <= 1
+    ? near + s * (right - near) + t * (left - near)
+    : far + (1 - s) * (left - far) + (1 - t) * (right - far));
+}
+
 function ridgeShadow(positions, index, width, depth, sun) {
   const baseColumn = index % (columns + 1);
   const baseRow = Math.floor(index / (columns + 1));

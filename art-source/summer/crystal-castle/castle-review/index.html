@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>盛夏的誓言 · 水晶婚礼城堡</title>
+  <link rel="stylesheet" href="../optics-review/review.css">
+</head>
+<body>
+<main>
+  <header><p>盛夏的誓言 · 湖畔婚礼</p><h1>水晶婚礼城堡</h1></header>
+  <div id="viewport" aria-label="可旋转的水晶婚礼城堡">
+    <p id="status" role="status">正在加载整座城堡</p>
+    <nav aria-label="观察角度">
+      <button data-view="front" aria-pressed="true">湖对岸</button>
+      <button data-view="quarter">正门斜侧</button>
+      <button data-view="arrival">桥头装饰</button>
+      <button data-view="rear">后露台</button>
+      <button data-view="relief">墙面浮雕</button>
+      <button data-view="prism">切面折射</button>
+    </nav>
+    <span class="hint">拖动旋转 · 滚轮缩放</span>
+  </div>
+  <div class="controls">
+    <fieldset><legend>墙体材质</legend><div class="options">
+      <button data-wall="pearl">珍珠白</button>
+      <button data-wall="opal" aria-pressed="true">微透欧泊</button>
+      <button data-wall="mist">半透晶体</button>
+    </div></fieldset>
+    <fieldset><legend>环境光照</legend><div class="options">
+      <button data-light="sun" aria-pressed="true">金色日照</button>
+      <button data-light="night">婚礼夜色</button>
+      <button id="fireworks" title="空格">婚礼烟花</button>
+    </div></fieldset>
+    <fieldset><legend>光照进度</legend><div class="options timeline">
+      <button id="play" aria-pressed="true">暂停</button>
+      <input id="phase" type="range" min="0" max="96" step=".1" value="12" aria-label="光照进度">
+    </div></fieldset>
+  </div>
+</main>
+<script type="module" src="./review.js"></script>
+</body>
+</html>
