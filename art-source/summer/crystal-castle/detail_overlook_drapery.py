@@ -4,7 +4,7 @@ import math
 from types import SimpleNamespace
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from crystal import rgba
 from detail_wedding import _flowers, _leaf_mesh, _mesh, _panel, _tail, _tube
@@ -13,6 +13,50 @@ from detail_wedding import _flowers, _leaf_mesh, _mesh, _panel, _tail, _tube
 COLUMN_X = 3.874
 COLUMN_Y = (25.737, 29.762, 33.764, 38.5595, 42.3315)
 FLOOR = 5.047 * 1.34
+GALLERY_LIFT = 7.45
+GALLERY_WIDTH = 1.55
+
+
+def resize_overlook_arcade():
+    """Widen the span and paving while preserving the proportions of the fittings."""
+    arcade = bpy.data.collections['WEDDING_COLONNADE']
+    if arcade.get('arcade_lift'):
+        return
+    castle = bpy.data.collections['CRYSTAL_CASTLE']
+    members = set(arcade.all_objects)
+    shaft_bottom = FLOOR + .41 * 1.34
+    shaft_top = FLOOR + 2.61 * 1.34
+    widen = Matrix.Diagonal((GALLERY_WIDTH, 1, 1, 1))
+    for obj in castle.all_objects:
+        name = obj.name
+        inlay = 'promenade narrow champagne inlay' in name
+        external_fitting = inlay or 'procession gold capital collar' in name or name.startswith('Procession gallery candle light ')
+        if obj not in members and not external_fitting:
+            continue
+        world = obj.matrix_world.copy()
+        if name.startswith(('Rear procession gallery ', 'Procession gallery rib ', 'Procession gallery gilt arch ')):
+            obj.data = obj.data.copy()
+            obj.data.transform(world.inverted() @ widen @ world)
+        elif inlay:
+            world.translation.x *= GALLERY_WIDTH
+        elif name.startswith(('West ', 'East ')):
+            side = -1 if name.startswith('West ') else 1
+            world.translation.x += side * COLUMN_X * (GALLERY_WIDTH - 1)
+        if 'procession colonnade' in name or name.endswith(' | fluted stone veneer'):
+            original = obj.matrix_world.copy()
+            obj.data = obj.data.copy()
+            local = original.inverted()
+            for vertex in obj.data.vertices:
+                point = original @ vertex.co
+                weight = min(1.0, max(0.0, (point.z - shaft_bottom) / (shaft_top - shaft_bottom)))
+                point.z += GALLERY_LIFT * weight
+                vertex.co = local @ point
+            obj.data.update()
+        elif not (inlay or name.startswith('Rear procession gallery ') or name.endswith(' | foot bead')):
+            world.translation.z += GALLERY_LIFT
+        obj.matrix_world = world
+    arcade['arcade_lift'] = GALLERY_LIFT
+    bpy.context.view_layer.update()
 
 
 def _child(parent, name):

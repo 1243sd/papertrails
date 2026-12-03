@@ -222,20 +222,28 @@ export function createMusic({ audio }) {
   let origin = 0;
   let done = 0;
   let on = M.gain > 0;
+  let sceneTrack = null;
   let warm = 0; // notes synthesised so far (a few per tick, so the frame rate never hitches)
 
   function level() {
-    if (!bus) return;
-    const t = ctx.currentTime;
-    bus.out.gain.cancelScheduledValues(t);
-    bus.out.gain.setTargetAtTime(on && !audio.muted ? M.gain : 0, t, on ? M.fadeIn / 3 : 0.25);
+    if (bus) {
+      const t = ctx.currentTime;
+      const mapMusic = on && !audio.muted && !sceneTrack;
+      const fade = sceneTrack ? .035 : on ? M.fadeIn / 3 : .25;
+      bus.out.gain.cancelScheduledValues(t);
+      bus.out.gain.setTargetAtTime(mapMusic ? M.gain : 0, t, fade);
+    }
+    if (sceneTrack) {
+      if (on && !audio.muted) sceneTrack.play().catch(() => {});
+      else sceneTrack.pause();
+    }
   }
   function tick() {
     if (warm < ALL_NOTES.length) { samples(ALL_NOTES[warm++]); return; }
     const c = audio.context;
     if (!c || c.state !== 'running') return;
     if (!bus) { ctx = c; bus = buildBus(ctx); origin = ctx.currentTime + 0.3; done = 0; level(); }
-    if (!on) { done = Math.max(done, ctx.currentTime - origin); return; }
+    if (!on || sceneTrack) { done = Math.max(done, ctx.currentTime - origin); return; }
     const until = ctx.currentTime - origin + 1.2;
     if (until > done) { schedule(ctx, bus, origin, done, until); done = until; }
   }
@@ -253,7 +261,7 @@ export function createMusic({ audio }) {
   let chimeTurn = 0;
   function chime(kind = 'scrap') {
     const k = CHIME[kind] || CHIME.scrap;
-    if (!bus || !ctx || ctx.state !== 'running' || !on || audio.muted || M.gain <= 0) return false;
+    if (!bus || !ctx || ctx.state !== 'running' || !on || audio.muted || sceneTrack || M.gain <= 0) return false;
     const now = ctx.currentTime;
     if (now - chimeAt < 0.25) return false;
     const beat = 60 / M.bpm;
@@ -283,7 +291,18 @@ export function createMusic({ audio }) {
     /** Gameplay feedback: chime('stamp' | 'scrap' | 'lantern'). Quiet, in the current chord, rate-limited. @returns true if it sounded */
     chime,
     toggle() { on = !on; level(); return on; },
+    useSceneTrack(track) {
+      sceneTrack?.pause();
+      sceneTrack = track;
+      level();
+      return () => {
+        if (sceneTrack !== track) return;
+        sceneTrack.pause();
+        sceneTrack = null;
+        level();
+      };
+    },
     refresh: level,
-    dispose() { clearInterval(timer); if (bus) bus.out.disconnect(); },
+    dispose() { clearInterval(timer); sceneTrack?.pause(); if (bus) bus.out.disconnect(); },
   };
 }

@@ -1,10 +1,19 @@
-import { ACESFilmicToneMapping, PCFShadowMap } from 'three';
+import { ACESFilmicToneMapping, PCFShadowMap, WebGLRenderTarget } from 'three';
 import { bus } from '../../../core/events.js';
 import { createSummerController } from './controller.js';
 import { createSummerStage } from './stage.js';
+import cricketsUrl from '../../../audio/crickets.wav?url';
+import weddingMusicUrl from '../../../audio/wendding.wav?url';
 import './summer.css';
 
-export function createSummer({ renderer, controls, quality }) {
+function idle() {
+  return new Promise(resolve => {
+    if (globalThis.requestIdleCallback) requestIdleCallback(resolve, { timeout: 1500 });
+    else setTimeout(resolve, 50);
+  });
+}
+
+export function createSummer({ renderer, controls, quality, audio, music }) {
   const root = document.getElementById('treasure-ui');
   if (!root || !renderer) return null;
   const dialog = document.createElement('dialog');
@@ -33,6 +42,9 @@ export function createSummer({ renderer, controls, quality }) {
   const wallModes = [['opal','微透欧泊'],['mist','半透晶体'],['pearl','珍珠白']];
   let wallIndex = 0, dayWallIndex = 0;
   let stage, controller, pointer, showKeepsake, previousFocus;
+  let prepared, warming, disposed = false;
+  let weddingTrack, restoreMusic;
+  let cricketsTrack, cricketsSource, cricketsVolume;
   function resize({ width, height }) {
     controller?.resize(Math.max(1, width), Math.max(1, height));
   }
@@ -42,12 +54,83 @@ export function createSummer({ renderer, controls, quality }) {
     wallButton.textContent = label;
     stage?.setWall(preset);
   }
+  function discardFailedStage() {
+    if (stage || !prepared?.failed) return;
+    prepared.stage.dispose();
+    prepared = warming = undefined;
+  }
+  function prepareStage() {
+    if (prepared) return prepared;
+    const candidate = createSummerStage(quality, { renderer, audio });
+    const entry = { stage: candidate, player: candidate.player.position.clone(), partner: candidate.partner.position.clone() };
+    prepared = entry;
+    entry.ready = candidate.scene.userData.modelsReady.then(models => {
+      entry.failed = ['castle-sanctuary', 'paper-groom', 'paper-bride'].some(id => !models.includes(id));
+      discardFailedStage();
+      return models;
+    });
+    return entry;
+  }
+  function preload() {
+    if (disposed) return Promise.resolve(false);
+    return warming ??= (async () => {
+      await idle();
+      if (disposed) return false;
+      const entry = prepareStage();
+      await entry.ready;
+      const candidate = entry.stage;
+      const available = () => !disposed && prepared === entry && !entry.failed;
+      const target = new WebGLRenderTarget(32, 32);
+      try {
+        for (const night of [true, false]) {
+          await idle();
+          if (!available()) return false;
+          const playingNight = nightButton.getAttribute('aria-pressed') === 'true';
+          if (stage && (!night || playingNight)) continue;
+          if (!stage) createSummerController(candidate).resize(Math.max(1, innerWidth), Math.max(1, innerHeight));
+          candidate.setWall(night ? 'mist' : 'opal');
+          candidate.setNight(night);
+          let shaders;
+          try {
+            shaders = withSummerRenderer(() => {
+              const screen = renderer.compileAsync(candidate.scene, candidate.camera);
+              renderer.setRenderTarget(target);
+              const offscreen = renderer.compileAsync(candidate.scene, candidate.camera);
+              return Promise.all([screen, offscreen]);
+            });
+          } finally {
+            if (night) {
+              candidate.setWall(stage ? wallModes[wallIndex][0] : 'opal');
+              candidate.setNight(false);
+            }
+          }
+          await shaders;
+        }
+        await idle();
+        if (!available()) return false;
+        if (stage) return true;
+        withSummerRenderer(() => {
+          renderer.setRenderTarget(target);
+          renderer.render(candidate.scene, candidate.camera);
+        });
+        return true;
+      } finally {
+        target.dispose();
+      }
+    })().catch(error => {
+      if (!disposed) console.warn('Summer scene warmup failed.', error);
+      return false;
+    });
+  }
   function open(onKeepsake) {
     if (stage) return;
     previousFocus = document.activeElement;
     showKeepsake = onKeepsake;
     dialog.querySelector('[data-summer-keepsake]').hidden = !onKeepsake;
-    stage = createSummerStage(quality,{renderer});
+    const entry = prepareStage();
+    stage = entry.stage;
+    stage.player.position.copy(entry.player);
+    stage.partner.position.copy(entry.partner);
     dayWallIndex = 0;
     wall(0);
     nightButton.setAttribute('aria-pressed','false');
@@ -56,19 +139,33 @@ export function createSummer({ renderer, controls, quality }) {
     resize({ width: innerWidth, height: innerHeight });
     dialog.showModal();
     dialog.focus({ preventScroll: true });
+    if (music) {
+      if (!weddingTrack) {
+        weddingTrack = new Audio();
+        weddingTrack.preload = 'none';
+        weddingTrack.src = weddingMusicUrl;
+        weddingTrack.loop = true;
+        weddingTrack.volume = .62;
+      }
+      restoreMusic = music.useSceneTrack(weddingTrack);
+    }
   }
   function close() {
     if (!stage) return;
-    stage.dispose();
+    stopCrickets();
+    restoreMusic?.();
+    restoreMusic = undefined;
+    if (weddingTrack) weddingTrack.currentTime = 0;
+    if (nightButton.getAttribute('aria-pressed') === 'true') stage.setNight(false);
     stage = controller = pointer = showKeepsake = undefined;
+    discardFailedStage();
     dialog.close();
     controls?.clearInput();
     (previousFocus?.isConnected && previousFocus !== document.body ? previousFocus : renderer.domElement)
       .focus({ preventScroll: true });
     previousFocus = undefined;
   }
-  function render() {
-    if (!stage) return false;
+  function withSummerRenderer(draw) {
     const target = renderer.getRenderTarget();
     const face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
     const autoClear = renderer.autoClear;
@@ -85,9 +182,8 @@ export function createSummer({ renderer, controls, quality }) {
       shadowMap.type = PCFShadowMap;
       shadowMap.autoUpdate = true;
       shadowMap.needsUpdate = false;
-      stage.refreshShadows();
       renderer.setRenderTarget(null);
-      renderer.render(stage.scene, stage.camera);
+      return draw();
     } finally {
       shadowMap.enabled = enabled;
       shadowMap.type = type;
@@ -99,6 +195,13 @@ export function createSummer({ renderer, controls, quality }) {
       renderer.transmissionResolutionScale = transmissionScale;
       renderer.setRenderTarget(target, face, mip);
     }
+  }
+  function render() {
+    if (!stage) return false;
+    withSummerRenderer(() => {
+      stage.refreshShadows();
+      renderer.render(stage.scene, stage.camera);
+    });
     return true;
   }
 
@@ -109,12 +212,35 @@ export function createSummer({ renderer, controls, quality }) {
   wallButton.addEventListener('click', () => {
     wall((wallIndex + 1) % wallModes.length);
   });
+  function stopCrickets() {
+    if (!cricketsTrack) return;
+    cricketsTrack.pause();
+    cricketsTrack.currentTime = 0;
+  }
+  function playCrickets() {
+    if (!audio?.effectsInput || audio.muted) return;
+    if (!cricketsTrack) {
+      cricketsTrack = new Audio();
+      cricketsTrack.preload = 'none';
+      cricketsTrack.src = cricketsUrl;
+      cricketsTrack.loop = true;
+      cricketsSource = audio.context.createMediaElementSource(cricketsTrack);
+      cricketsVolume = audio.context.createGain();
+      cricketsVolume.gain.value = .52;
+      cricketsSource.connect(cricketsVolume).connect(audio.effectsInput);
+    }
+    cricketsTrack.play().catch(() => {});
+  }
   function nightMode(night) {
-    if (!stage || (nightButton.getAttribute('aria-pressed') === 'true') === night) return;
+    if (!stage) return;
+    if (night) audio?.unlock();
+    if ((nightButton.getAttribute('aria-pressed') === 'true') === night) return;
     if (night) dayWallIndex = wallIndex;
     wall(night ? 1 : dayWallIndex);
     nightButton.setAttribute('aria-pressed',String(night));
     stage.setNight(night);
+    if (night) playCrickets();
+    else stopCrickets();
   }
   nightButton.addEventListener('click', () => nightMode(nightButton.getAttribute('aria-pressed') !== 'true'));
   dialog.querySelector('[data-summer-keepsake]').addEventListener('click', () => {
@@ -124,6 +250,11 @@ export function createSummer({ renderer, controls, quality }) {
   });
   dialog.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
   dialog.addEventListener('keydown', (event) => {
+    if (event.code === 'KeyM' && music && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      event.preventDefault();
+      if (!event.repeat) music.toggle();
+      return;
+    }
     if (event.code === 'Space' && !event.ctrlKey && !event.altKey && !event.metaKey && stage) {
       event.preventDefault();
       if (!event.repeat && !stage.fireworks.active) {
@@ -178,13 +309,31 @@ export function createSummer({ renderer, controls, quality }) {
 
   return {
     get active() { return !!stage; },
-    open, close, escape: close, render,
+    preload, open, close, escape: close, render,
     update(dt) {
       if (!stage) return;
       stage.fireworks.update();
       controller.update(dt, stage.fireworks.active);
       if (dt > 0 && !reducedMotion.matches) stage?.update(dt);
     },
-    dispose() { close(); unsubscribe(); window.removeEventListener('blur', clear); dialog.remove(); },
+    dispose() {
+      disposed = true;
+      close();
+      if (weddingTrack) {
+        weddingTrack.removeAttribute('src');
+        weddingTrack.load();
+      }
+      if (cricketsTrack) {
+        cricketsTrack.removeAttribute('src');
+        cricketsTrack.load();
+        cricketsSource.disconnect();
+        cricketsVolume.disconnect();
+      }
+      prepared?.stage.dispose();
+      prepared = warming = undefined;
+      unsubscribe();
+      window.removeEventListener('blur', clear);
+      dialog.remove();
+    },
   };
 }

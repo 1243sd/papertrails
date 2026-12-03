@@ -6,16 +6,17 @@ const needleShade = new THREE.Color('#23453c');
 const needleLight = new THREE.Color('#77966e');
 const snowShade = new THREE.Color('#93adc4');
 const snowLight = new THREE.Color('#eef7ff');
-const distanceHaze = new THREE.Color('#9aaac8');
+const distanceHaze = new THREE.Color('#899e91');
 const mix = new THREE.Color();
 const tau = Math.PI * 2;
 const turn = Math.PI * (3 - Math.sqrt(5));
 
 function pineGeometry(snowy, detailed, mature, haze) {
-  const vertices = [], colors = [];
-  function triangle(a,b,c,color,tip = color) {
+  const vertices = [], colors = [], snowCover = [];
+  function triangle(a,b,c,color,tip = color, snow = 0) {
     vertices.push(...a,...b,...c);
     colors.push(color.r,color.g,color.b,color.r,color.g,color.b,tip.r,tip.g,tip.b);
+    if (snowy) snowCover.push(snow,snow,snow);
   }
   for (let i = 0; i < 7; i++) {
     const p = i * Math.PI * 2 / 7, q = (i + 1) * Math.PI * 2 / 7;
@@ -63,13 +64,13 @@ function pineGeometry(snowy, detailed, mature, haze) {
         ]);
         const cap = [crest[0],crest[1]+.018,crest[2]];
         for (let side=0;side<snow.length;side++) {
-          triangle(snow[side],snow[(side+1)%snow.length],cap,snowShade,snowLight);
+          triangle(snow[side],snow[(side+1)%snow.length],cap,snowShade,snowLight,1);
         }
       }
     }
   }
-  triangle([-.035,.86,0],[.035,.86,0],[0,1.015,0],needleShade,snowy ? snowLight : needleLight);
-  triangle([0,.86,-.035],[0,.86,.035],[0,1.015,0],needleShade,snowy ? snowLight : needleLight);
+  triangle([-.035,.86,0],[.035,.86,0],[0,1.015,0],needleShade,needleLight);
+  triangle([0,.86,-.035],[0,.86,.035],[0,1.015,0],needleShade,needleLight);
   const geometry = new THREE.BufferGeometry();
   if (haze) {
     for (let i=0;i<colors.length;i+=3) {
@@ -79,11 +80,26 @@ function pineGeometry(snowy, detailed, mature, haze) {
   }
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  if (snowy) geometry.setAttribute('snowCover',new THREE.Float32BufferAttribute(snowCover,1));
   return geometry;
 }
 
 export function plantConifers(parent, name, trees, { snowy = false, detailed = false, mature = false, haze = 0 } = {}) {
   const material = new THREE.MeshBasicMaterial({ vertexColors:true, side:THREE.DoubleSide, toneMapped:false, fog:!snowy });
+  if (snowy) {
+    const frost = { value:false };
+    material.userData.frost = frost;
+    material.customProgramCacheKey = () => 'summer-night-snow-cover';
+    material.onBeforeCompile = shader => {
+      shader.uniforms.frost = frost;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>','#include <common>\nattribute float snowCover;\nvarying float cover;')
+        .replace('#include <begin_vertex>','#include <begin_vertex>\ncover = snowCover;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>','#include <common>\nuniform bool frost;\nvarying float cover;')
+        .replace('#include <color_fragment>','#include <color_fragment>\nif (!frost && cover > .5) discard;');
+    };
+  }
   const grove = new THREE.InstancedMesh(pineGeometry(snowy,detailed,mature,haze),material,trees.length);
   grove.name = name;
   const form = new THREE.Object3D(), shade = new THREE.Color();
@@ -105,22 +121,24 @@ export function addMountainConifers(scene) {
   const slopes = ['summer-lakeside-hills','summer-green-foothill','summer-blue-ridge']
     .map(name => scene.getObjectByName(name)).filter(Boolean);
   const bands = [
-    ['summer-snow-pines', -183.5, 4, 7.4, 11.5, 5, .0],
-    ['summer-snow-pines-middle', -212.5, 5, 6.2, 7.1, 3.7, .10],
-    ['summer-snow-pines-distance', -255, 5, 6.6, 4.3, 2.7, .23],
+    ['summer-snow-pines', -185.5, 6, 5.4, 6.6, 13.4, .0],
+    ['summer-snow-pines-middle', -215, 8, 4.6, 4.4, 8.7, .10],
+    ['summer-snow-pines-distance', -254, 8, 4.75, 2.7, 6.5, .23],
   ];
   return bands.map(([name,start,rows,separation,height,variation,haze], band) => {
     const trees = [];
-    for (let row=0;row<rows;row++) for (let i=0;i<67;i++) {
-      const phase = (band*359+row*67+i)*turn;
-      const x = -270 + i*8.15 + 3.8*Math.sin(phase);
-      const ledge = 4.1*Math.sin(x*.038 + band*1.53) + 2.1*Math.cos(x*.074 + band);
-      const z = start-row*separation+ledge+2.2*Math.cos(phase*.71);
-      const thicket = Math.sin(x*.067 + z*.10)*.24;
-      if (Math.sin(phase*1.14 + row) < -.93 + thicket) continue;
+    for (let row=0;row<rows;row++) for (let i=0;i<116;i++) {
+      const phase = (band*1381+row*116+i)*turn;
+      const x = -271 + (i+.5*(row%2))*4.71 + 3.4*Math.sin(phase*1.49);
+      const ledge = 8.0*Math.sin(x*.030 + band*1.53) + 4.2*Math.cos(x*.071 + band);
+      const z = start-row*separation+ledge+4.4*Math.cos(phase*.71);
+      const groveGrowth = .5 + .29*Math.sin(x*.063-z*.11) + .21*Math.cos(x*.025+z*.074+band);
+      const scatter = .5+.5*Math.sin(phase*1.14+row);
+      if (scatter > .84 + .14*groveGrowth) continue;
       const surface = Math.max(...slopes.map(slope=>ridgeHeightAt(slope,x,z)));
       if (surface < .94 || surface > 29) continue;
-      const size = height+variation*(.5+.5*Math.sin(phase*1.27)) - row*.28;
+      const treeGrowth = .5+.5*Math.sin(phase*1.27);
+      const size = height+variation*(.61*treeGrowth+.39*groveGrowth);
       trees.push([x,surface-.16,z,size]);
     }
     return plantConifers(scene,name,trees,{snowy:true,detailed:band===0,haze});

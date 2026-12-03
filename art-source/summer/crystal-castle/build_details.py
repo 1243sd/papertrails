@@ -16,7 +16,7 @@ from crystal import rgba
 from detail_entrance import build_entrance
 from detail_geometry import make_kit
 from detail_lantern import build_lantern
-from detail_overlook_drapery import COLUMN_Y, dress_overlook
+from detail_overlook_drapery import COLUMN_Y, dress_overlook, resize_overlook_arcade
 from detail_silk_dressing import dress_castle_silk
 from detail_spires import build_finial, build_spire
 from detail_wedding import build_balustrade, build_columns
@@ -547,6 +547,7 @@ def main():
 
     bpy.context.window.scene = scene
     heroes = apply_assets(scene, groups, kit)
+    resize_overlook_arcade()
     if 'overlook' in args.only:
         export_gallery(output / 'glb' / 'wedding-colonnade.glb')
     review = add_collection(scene.collection, 'DETAIL_REVIEW_CAMERAS')

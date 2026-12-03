@@ -253,6 +253,9 @@ export async function checkGame(app, capture, reloaded = false) {
     const axis = new THREE.Vector3(0, 1, 0).applyQuaternion(held.getWorldQuaternion(new THREE.Quaternion()));
     assert(axis.y > 0.999, '白天伞杆应该直立：' + site.id);
     assert(treasures.isVisible(site.id) && treasures.isReady(site.id), '实际游戏中宝箱点位不可交互：' + site.id);
+    if (site.id === 'summer') {
+      assert(await game.summer.preload() && !game.summer.active, '夏季城堡和昼夜着色器应在地图上完成预加载');
+    }
     const feet = traveller.position.clone();
     key('KeyF'); key('KeyD');
     if (site.id === 'winter') {
@@ -302,10 +305,28 @@ export async function checkGame(app, capture, reloaded = false) {
       };
       try {
         render(0);
+        assert(lake?.getObjectByName('summer-model-castle-sanctuary'), '夏季第一帧应直接使用预加载的详细城堡');
         const loadedModels = await lake?.userData.modelsReady;
-        assert(loadedModels?.length === 7, `夏季宝箱应载入详细城堡及湖畔资产，实际载入 ${loadedModels}`);
+        assert(loadedModels?.length === 9, `夏季宝箱应载入详细城堡、湖畔资产及纸艺双人，实际载入 ${loadedModels}`);
         render(0);
         const authored = (id) => lake.getObjectByName('summer-model-' + id);
+        const armPoses = (model) => {
+          const parts = [];
+          model?.traverse((node) => {
+            const index = node.morphTargetDictionary?.['Arm in arm'];
+            if (index !== undefined) parts.push(() => node.morphTargetInfluences[index]);
+          });
+          return parts;
+        };
+        const groomArms = armPoses(authored('paper-groom'));
+        const brideArms = armPoses(authored('paper-bride'));
+        const coupleArms = [...groomArms, ...brideArms];
+        assert(groomArms.length && brideArms.length && coupleArms.every(weight => weight() === 1),
+          '纸艺新郎和新娘应在进场时挽手');
+        const knees = ['paper-groom', 'paper-bride'].map(id => ['L', 'R'].map(side =>
+          authored(id)?.getObjectByName(id.slice(6) + '_' + side + '_shin')));
+        assert(knees.flat().every(bone => bone?.isBone && Math.abs(bone.quaternion.x) < .001),
+          '纸艺人物开场应使用站立骨骼姿势');
         for (const id of ['wedding-arch', 'vow-arch']) {
           const model = authored(id);
           let hasDetails = false;
@@ -330,34 +351,74 @@ export async function checkGame(app, capture, reloaded = false) {
         const halo = lake.getObjectByName('summer-sunrise-halo');
         const daytimePetals = lake.getObjectByName('summer-drifting-petals');
         const fireflies = lake.getObjectByName('summer-fireflies');
+        const mountainPines = lake.getObjectByName('summer-snow-pines');
+        const crystalGlints = castleModel.getObjectByName('castle-crystal-glints');
+        const glintLight = crystalGlints?.geometry.attributes.sparkLight;
+        assert(glintLight?.count >= 12 && !crystalGlints.visible, '城堡晶体的微光应只在夜晚开启');
+        assert(!mountainPines.material.userData.frost.value, '白天山脚应显示绿松');
         nightSwitch.click();
         assert(nightSwitch.getAttribute('aria-pressed')==='true' && castleOptics.inspect().length
           && castleOptics.wall.transmission===.52 && wallSwitch.textContent==='半透晶体',
           '婚礼夜色应自动切成半透晶体并更新夜间折射光路');
-        assert(nightSky.night.value && !halo.visible && !daytimePetals.visible && fireflies.visible,
-          '夜色应显示星空和萤火虫，关掉日照金山辉光及白昼花瓣');
+        assert(nightSky.night.value && !halo.visible && !daytimePetals.visible && fireflies.visible
+          && mountainPines.material.userData.frost.value, '夜色应显示星空、萤火虫和树冠积雪');
         const nightTime = nightSky.skyTime.value;
         const pulses = fireflies.geometry.attributes.pulse.array;
         const firstPulses = pulses.slice();
+        const firstGlints = glintLight.array.slice();
         step(12);
         assert(nightSky.skyTime.value > nightTime && pulses.some((value, i) => value !== firstPulses[i]),
           '夜色应推进星空和萤火虫的动画');
+        assert(crystalGlints.visible && glintLight.array.some((value, i) => value !== firstGlints[i])
+          && glintLight.array.some(value => value === 0), '水晶切面应错时闪亮');
         nightSwitch.click();
         assert(!nightSky.night.value && halo.visible && daytimePetals.visible && !fireflies.visible
-          && castleOptics.wall.transmission===.12, '切回白天应恢复原墙材、花瓣和金山日照');
+          && !crystalGlints.visible && castleOptics.wall.transmission===.12, '切回白天应恢复原墙材、花瓣和金山日照');
         const fireworks = lake.getObjectByName('summer-fireworks');
-        const fireworksClock = fireworks.getObjectByName('summer-firework-stars').material.uniforms.clock;
+        const sparks = fireworks.getObjectByName('summer-firework-stars');
+        const fireworksClock = sparks.material.uniforms.clock;
+        const moments = sparks.geometry.attributes.moment, origins = sparks.geometry.attributes.position;
+        const waves = [];
+        let previousLaunch = -Infinity, count = 0;
+        for (let i = 0; i < moments.count; i++) {
+          if (moments.getZ(i) !== 1) continue;
+          const time = moments.getX(i);
+          const side = Math.sign(origins.getX(i));
+          assert(time - previousLaunch > .06, '每发烟花应错开升空');
+          if (time - previousLaunch > .26) waves.push(side);
+          assert(waves.at(-1) === side, '每波应由一侧亭岛发射');
+          previousLaunch = time;
+          count++;
+        }
+        assert(count >= 155 && waves.length >= 22 && waves.every((side, i) => i === 0 || waves[i - 1] !== side),
+          '两侧亭岛应交错接力且同一场有足够的发射波次');
         let showTime = 1000;
         Object.defineProperty(performance, 'now', { configurable: true, value: () => showTime });
         try {
           summer.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true, cancelable: true }));
           assert(nightSky.night.value && fireworks.visible, '空格应切到夜晚并启动烟花');
+          showTime = 30900;
+          update(0);
+          const lastWave = sparks.geometry.drawRange;
+          assert(lastWave.count > 0 && moments.getZ(lastWave.start + lastWave.count - 1) < 2,
+            '普通烟花应持续到双心出现前');
           showTime = 31000;
           update(0);
-          assert(fireworks.visible && fireworksClock.value === 30, '烟花应在第 30 秒进入爱心收尾');
-          showTime = 37000;
+          assert(fireworks.visible && fireworksClock.value === 30, '烟花结束后应直接显示双心');
+          const {start, count: heartCount} = sparks.geometry.drawRange;
+          const flight = sparks.geometry.attributes.flight;
+          const heartXs = Array.from({ length: heartCount }, (_, i) => flight.getX(start + i));
+          assert(heartCount > 400 && moments.getZ(start) === 2 && moments.getZ(start + heartCount - 1) === 2
+            && Math.min(...heartXs) < -18 && Math.max(...heartXs) > 18,
+          '收尾应显示两颗左右交叠的爱心');
+          showTime = 38150;
           update(0);
-          assert(!fireworks.visible && nightSky.night.value, '爱心结束后应保持夜晚');
+          const message = sparks.geometry.drawRange;
+          assert(fireworks.visible && message.count > 280 && moments.getZ(message.start) === 3
+            && moments.getZ(message.start + message.count - 1) === 3, '双心结束后应使用火星拼出文字');
+          showTime = 43500;
+          update(0);
+          assert(!fireworks.visible && nightSky.night.value, '文字烟花结束后应保持夜晚');
           nightSwitch.click();
         } finally {
           delete performance.now;
@@ -382,6 +443,8 @@ export async function checkGame(app, capture, reloaded = false) {
         assert(castle && peak && bridge && visible(castle, 7) && visible(peak, 24) && visible(bridge, 0),
           '出生机位应取到桥、城堡和主雪峰');
         const eye = camera.position.clone(), feetBeforeDrag = player.position.clone();
+        assert(eye.distanceTo(feetBeforeDrag)<6.5 && eye.z>feetBeforeDrag.z,
+          '入场镜头应在人物身后近距离跟随');
         const drag = (from, to) => {
           const pointer = { pointerId: 11, isPrimary: true, pointerType: 'mouse', bubbles: true, button: 0 };
           summer.dispatchEvent(new PointerEvent('pointerdown', { ...pointer, clientX: from, clientY: 250 }));
@@ -454,6 +517,9 @@ export async function checkGame(app, capture, reloaded = false) {
           }
         };
         walk('KeyS', 58);
+        assert(coupleArms.every(weight => weight() === 0), '人物开始走动后应松开挽手姿势');
+        assert(knees.every(pair => pair.some(bone => Math.abs(bone.quaternion.x) > .06)),
+          '新郎和新娘移动时均应弯膝迈步');
         walk('KeyD', 160);
         walk('KeyW', 62);
         assert(player.position.x > 14, '应能走到右岸视角');
@@ -566,6 +632,8 @@ export async function checkGame(app, capture, reloaded = false) {
         assert(!dialog.open && !game.modal(), '夏季纪念页应可退出');
         key('KeyF');
         assert(summer.open, '夏季宝箱应可重新进入灰模');
+        assert(coupleArms.every(weight => weight() === 1), '重新进入夏季宝箱应恢复挽手姿势');
+        assert(knees.flat().every(bone => Math.abs(bone.quaternion.x) < .001), '再次进场时应将双脚落回站姿');
         key('Escape');
         assert(!summer.open && !game.modal() && document.activeElement === canvas, '退出灰模应恢复地图焦点和输入');
       } finally { app.renderer.render = originalRender; }

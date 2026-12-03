@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createCutCrystal, createOpal, createWindowGlass, setWallFinish } from './crystal-materials.js';
 import { CAUSTIC_COUNT, createCrystalCaustics } from './crystal-caustics.js';
 import { addCastleReliefs } from './castle-reliefs.js';
+import { addCastleCrystalGlints } from './crystal-glints.js';
 import { createCastleNightLights } from './castle-night-lights.js';
 import { animateSilkMaterial, pinSilkPanels } from './silk-wind.js';
 
@@ -158,6 +159,7 @@ export function finishSummerCastle(model, { detailed = false, lightQuality = 'hi
   model.updateWorldMatrix(true,true);
   const placement = Math.abs(model.getWorldScale(new THREE.Vector3()).x);
   const nightLights = detailed ? createCastleNightLights(model, anchors, placement) : null;
+  const glints = detailed ? addCastleCrystalGlints(model, geometry.crystal, lightQuality) : null;
   const gemFixtures = [];
   for (const prism of prisms.slice(0,8)) {
     box.setFromObject(prism);
@@ -185,6 +187,7 @@ export function finishSummerCastle(model, { detailed = false, lightQuality = 'hi
       night=value;
       lastPhase=undefined;
       nightLights?.setNight(night);
+      glints?.setNight(night);
       crystalRoof.emissiveIntensity = night ? .32 : 0;
       for (const [key, material] of colored) {
         material.emissiveIntensity = night ? (key.startsWith('crystal:') ? .56 : 2.32) : 0;
@@ -192,6 +195,7 @@ export function finishSummerCastle(model, { detailed = false, lightQuality = 'hi
     },
     update(time, direction) {
       windTime.value = time;
+      glints?.update(time);
       const frozen = night && lastPhase === night;
       const pulse=1+.024*Math.sin(time*.73);
       nightLights?.update(pulse);

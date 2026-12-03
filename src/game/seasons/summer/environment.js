@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { addSummerMountains } from './mountains.js';
+import { addSummerMountains, mountainRetreat } from './mountains.js';
 import { addMountainMist, cloudNoise } from './mist.js';
 import { moonDirection, nightSky } from './night-sky.js';
 import { addMountainConifers } from './conifers.js';
@@ -91,10 +91,10 @@ const waterShader = {
     }`,
 };
 
-export function addSummerEnvironment(scene, quality) {
+export function addSummerEnvironment(scene, quality, { mountainOffset = mountainRetreat } = {}) {
   scene.background = new THREE.Color('#c2bdc4');
   scene.fog = new THREE.Fog('#b3bac7', 48, 205);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(405, 32, 16), skyMaterial());
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), skyMaterial());
   sky.name = 'summer-sky';
   sky.frustumCulled = false;
   scene.add(sky);
@@ -156,9 +156,14 @@ export function addSummerEnvironment(scene, quality) {
     }
   }
   for (const name of ['summer-golden-peak','summer-blue-ridge','summer-green-foothill','summer-lakeside-hills']) {
-    shadeMountain(scene.getObjectByName(name));
+    const ridge = scene.getObjectByName(name);
+    ridge.position.z -= mountainOffset;
+    shadeMountain(ridge);
   }
   const updateMountainMist = addMountainMist(scene);
+  for (const layer of [...snowPines, scene.getObjectByName('summer-mountain-mist'), scene.getObjectByName('summer-sunrise-halo')]) {
+    layer.position.z -= mountainOffset;
+  }
   const lake = new Reflector(new THREE.PlaneGeometry(900, 900), {
     color: new THREE.Color('#51738b'),
     textureWidth: quality === 'low' ? 512 : 768,
@@ -176,7 +181,10 @@ export function addSummerEnvironment(scene, quality) {
     night = value;
     sky.material.uniforms.night.value = night;
     moonlitRidges.value = night;
-    for (const grove of snowPines) grove.material.color.set(night ? '#b5caff' : '#ffffff');
+    for (const grove of snowPines) {
+      grove.material.userData.frost.value = night;
+      grove.material.color.set(night ? '#b5caff' : '#ffffff');
+    }
     scene.fog.color.set(night ? '#52648e' : '#b3bac7');
     scene.background.set(night ? '#101a35' : '#c2bdc4');
     hemisphere.intensity = night ? .36 : .94;

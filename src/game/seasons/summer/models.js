@@ -1,4 +1,5 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mountainRetreat } from './mountains.js';
 
 const loader = new GLTFLoader();
 
@@ -88,7 +89,10 @@ export function loadSummerModels(scene, lake, sun, isDisposed, finishCastle, sha
           if (mountain) object.material.fog = false;
         }
       });
-      if (mountain) shadeMountain(model);
+      if (mountain) {
+        model.position.z -= mountainRetreat;
+        shadeMountain(model);
+      }
       model.name = 'summer-model-' + id;
       parent.add(model);
       if (id === 'castle-sanctuary') finishCastle?.(model,navigation);

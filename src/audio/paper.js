@@ -709,7 +709,7 @@ function buildEngine(ctx) {
   }
 
   return {
-    ctx, master, trigger, stats, drain,
+    ctx, master, effectsInput: pre, trigger, stats, drain,
     pending: () => queue.length,
     activeVoices(t) { let a = 0; for (const s of slots) if (!s.released && s.end > t) a++; return a; },
   };
@@ -761,6 +761,7 @@ export function createPaperAudio({ muted = false } = {}) {
   const api = {
     /** The live AudioContext (null until the first gesture). */
     get context() { return ctx; },
+    get effectsInput() { return engine?.effectsInput ?? null; },
     get muted() { return isMuted; },
     /** Create/resume the AudioContext. Must be called from a user gesture (main wires 'input:first'). */
     unlock() {

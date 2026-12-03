@@ -17,6 +17,11 @@ import { createPost } from './render/post.js';
 import { createMaterials } from './render/materials.js';
 import { createPaperAudio } from './audio/paper.js';
 import { createMusic } from './audio/music.js';
+import { createIntermittentSound, createLoopingSound } from './audio/loop.js';
+import birdsUrl from './audio/birds.wav?url';
+import rainUrl from './audio/rain-loop.wav?url';
+import leavesUrl from './audio/yezi.mp3?url';
+import desertUrl from './audio/shamo.mp3?url';
 import { createDayNight } from './render/daynight.js';
 import { createLife } from './life/life.js';
 import { createAnimals } from './life/animals.js';
@@ -62,6 +67,13 @@ async function boot() {
   const post = createPost({ renderer, scene, camera: follow.camera, quality });
   const audio = createPaperAudio({ muted });
   const music = createMusic({ audio });
+  const biomeSounds = {
+    blossom: createIntermittentSound(audio, birdsUrl, .5, { delay: 3, minGap: 20, maxGap: 35 }),
+    desert: createLoopingSound(audio, desertUrl, .48),
+    heartland: createLoopingSound(audio, leavesUrl, .48),
+    pinewood: createLoopingSound(audio, rainUrl, .52),
+  };
+  let ambience;
   const daynight = createDayNight({ scene, night: params.get('night') === '1' });
   // ambient life + weather (leaves, snow, rain, birds, chimney smoke, fireflies ...): 2 draw calls; ?life=0 disables it
   const life = params.get('life') === '0' || CONFIG.life.enabled === false ? null : createLife({ scene, assets, wfc, world, daynight, camera: follow.camera, quality, seed });
@@ -97,6 +109,8 @@ async function boot() {
     state.frame = loop.frame;
     const treasureScene = game.treasureScene();
     if (treasureScene) {
+      ambience?.stop();
+      ambience = undefined;
       place.hidden = true;
       treasureScene.update(dt);
       return;
@@ -117,6 +131,12 @@ async function boot() {
     daynight.update(dt);
     traveller.wardrobe.update(dt, daynight.night);
     const biome = traveller.wardrobe.biome;
+    const nextAmbience = biomeSounds[biome];
+    if (ambience !== nextAmbience) {
+      ambience?.stop();
+      ambience = nextAmbience;
+    }
+    ambience?.update();
     if (biome !== currentBiome) {
       currentBiome = biome;
       place.textContent = placeNames[biome] || '';
@@ -192,6 +212,7 @@ async function boot() {
   lights.update(0, traveller, follow.camera);
   render(0);
   loop.start();
+  game.summer?.preload();
 }
 
 boot().catch((err) => {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+export const mountainRetreat = 38;
 const columns = 244;
 const rows = 60;
 

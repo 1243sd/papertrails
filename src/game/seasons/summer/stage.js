@@ -14,6 +14,7 @@ import { disposeSummerMeshes, loadSummerModels } from './models.js';
 import { finishSummerCastle } from './castle-look.js';
 import { skyReflection } from './sky-reflection.js';
 import { castleBase, castleDepth, castleScale, createCastleWalk } from './castle-walk.js';
+import { armInArmOffset, createWeddingCouple } from './wedding-couple.js';
 
 const areas = [
   entranceWalkBounds,
@@ -58,11 +59,13 @@ function label(number, text) {
   return sprite;
 }
 
-export function createSummerStage(quality, { loadModels = true, renderer } = {}) {
+export function createSummerStage(quality, { loadModels = true, renderer, audio } = {}) {
   const scene = new THREE.Scene();
   scene.name = 'summer-lake';
-  const camera = new THREE.PerspectiveCamera(45, 1, .15, 510);
-  const { lake, sun, direction, setNight, updateAir, shadeMountain } = addSummerEnvironment(scene, quality);
+  const camera = new THREE.PerspectiveCamera(45, 1, .15, 625);
+  const { lake, sun, direction, setNight, updateAir, shadeMountain } = addSummerEnvironment(
+    scene, quality, { mountainOffset: loadModels ? undefined : 0 },
+  );
   if (loadModels) lake.position.y=castleBase+.016*castleScale;
   setNight(false);
   const reflection = renderer ? skyReflection(renderer) : null;
@@ -179,7 +182,7 @@ export function createSummerStage(quality, { loadModels = true, renderer } = {})
   const updateFestivity = addSummerFestivity(scene);
   const obstacles = [...buildSummerGardens(scene), ...decor.obstacles, ...fountains.obstacles, ...entranceGarden.obstacles];
   const updateAtmosphere = addSummerAtmosphere(scene, quality);
-  const fireworks = addSummerFireworks(scene, quality);
+  const fireworks = addSummerFireworks(scene, quality, audio);
   let castleFinish, navigation, night = false, wallPreset = 'opal';
   let ambientTime = 0;
 
@@ -192,8 +195,8 @@ export function createSummerStage(quality, { loadModels = true, renderer } = {})
     updateAir(ambientTime);
     scene.environmentRotation.y = .14 + Math.sin(ambientTime*.045)*.22;
     castleFinish?.update(ambientTime,direction);
+    couple.update(ambientTime);
   }
-  update(0);
 
   const landmarks = group(scene, 'summer-landmarks');
   for (const [i, [id, title, x, z]] of memories.entries()) {
@@ -232,7 +235,10 @@ export function createSummerStage(quality, { loadModels = true, renderer } = {})
     return root;
   }
   const player = standIn('summer-player', .3, 19.65, '#8796a2');
-  const partner = standIn('summer-partner', 1.39, 20, '#d1a8a6');
+  const partner = standIn('summer-partner', player.position.x + armInArmOffset.x,
+    player.position.z + armInArmOffset.z, '#d1a8a6');
+  const couple = createWeddingCouple(player, partner, sun);
+  update(0);
 
   scene.traverse((object) => {
     if (!object.isMesh) return;
@@ -261,22 +267,25 @@ export function createSummerStage(quality, { loadModels = true, renderer } = {})
   const unobstructed = (x,z) => !collision.some((shape)=>inside(x,z,shape))
     && !obstacles.some(([cx,cz,rx,rz])=>((x-cx)/rx)**2+((z-cz)/rz)**2<=1);
   const onShore = (x,z) => inside(x,z,areas[0]) && unobstructed(x,z);
-  if (loadModels) scene.userData.modelsReady = loadSummerModels(scene, lake, sun, () => disposed, (model,walk) => {
-    model.scale.setScalar(castleScale);
-    model.position.y = castleBase;
-    navigation = createCastleWalk(walk,onShore,unobstructed);
-    ceremony.position.y = navigation.height(0,castleDepth+.62) ?? 0;
-    for(const site of landmarks.children) site.position.y=navigation.height(site.position.x,site.position.z) ?? 0;
-    chandelierLight.position.set(0,ceremony.position.y+4.4,castleDepth+.62);
-    castleFinish = finishSummerCastle(model,{detailed:true,lightQuality:quality});
-    castleFinish.setWall(wallPreset);
-    castleFinish.setNight(night);
-    castleFinish.update(ambientTime,direction);
-    scene.userData.castleOptics = castleFinish;
-    scene.userData.castleWalk = navigation;
-  }, shadeMountain);
+  if (loadModels) scene.userData.modelsReady = Promise.all([
+    couple.load(() => disposed),
+    loadSummerModels(scene, lake, sun, () => disposed, (model,walk) => {
+      model.scale.setScalar(castleScale);
+      model.position.y = castleBase;
+      navigation = createCastleWalk(walk,onShore,unobstructed);
+      ceremony.position.y = navigation.height(0,castleDepth+.62) ?? 0;
+      for(const site of landmarks.children) site.position.y=navigation.height(site.position.x,site.position.z) ?? 0;
+      chandelierLight.position.set(0,ceremony.position.y+4.4,castleDepth+.62);
+      castleFinish = finishSummerCastle(model,{detailed:true,lightQuality:quality});
+      castleFinish.setWall(wallPreset);
+      castleFinish.setNight(night);
+      castleFinish.update(ambientTime,direction);
+      scene.userData.castleOptics = castleFinish;
+      scene.userData.castleWalk = navigation;
+    }, shadeMountain),
+  ]).then(models => models.flat());
   return {
-    scene, camera, player, partner, update, refreshShadows, fireworks,
+    scene, camera, player, partner, couple, update, refreshShadows, fireworks,
     setNight(value) {
       night = value;
       if (!value) fireworks.stop();
@@ -304,6 +313,7 @@ export function createSummerStage(quality, { loadModels = true, renderer } = {})
     },
     dispose() {
       disposed = true;
+      fireworks.stop();
       navigation?.dispose();
       disposeSummerMeshes(scene, lake);
       lake.geometry.dispose();
