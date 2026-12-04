@@ -270,19 +270,23 @@ export async function checkGame(app, capture, reloaded = false) {
       const spring = document.querySelector('.spring-garden');
       assert(spring.open && !dialog.open && game.modal() && traveller.position.distanceTo(feet) < .001,
         '春季应进入独立花园并锁定地图输入');
-      assert(spring.dataset.state === 'OPENING' && await game.spring.photosReady, '首次开箱应播放开场并读取导入的照片');
-      step(370);
-      assert(spring.dataset.state === 'IDLE', '花园开场完成后应可交互');
+      assert(await game.spring.photosReady, '首次开箱应读取导入的照片');
+      await game.spring.ready;
+      step(34);
+      assert(spring.dataset.state === 'BOARD_PROMPT', '城堡加载完成后应能登堡');
       key('Escape');
+      spring.querySelector('[data-panel="exit"] [data-action="LEAVE"]').click();
       step(17);
       assert(!spring.open && !game.modal() && document.activeElement === canvas, '离开花园后应恢复地图输入');
       key('KeyF');
-      assert(spring.open && spring.dataset.state === 'OPENING', '退出后重新按 F 应重播春季开场');
-      step(181);
-      assert(spring.dataset.state === 'BLOOMING', '重新开箱应再次播放花瓣绽放');
-      step(185);
-      assert(spring.dataset.state === 'IDLE' && await game.spring.photosReady, '重播后应恢复照片和铭牌交互');
+      assert(spring.open && spring.dataset.state === 'LOADING', '退出后重新按 F 应重新进入城堡');
+      await game.spring.ready;
+      step(34);
+      spring.querySelector('[data-action="BOARD"]').click();
+      spring.querySelector('[data-action="SKIP"]').click();
+      assert(spring.dataset.state === 'FREE_EXPLORATION' && await game.spring.photosReady, '重新登堡后应恢复回忆交互');
       key('Escape');
+      spring.querySelector('[data-panel="exit"] [data-action="LEAVE"]').click();
       step(17);
       continue;
     }

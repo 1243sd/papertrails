@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { findWalkPath } from '../walk-path.js';
 
 export const castleScale = .36;
 export const castleDepth = -35.55;
@@ -78,58 +79,9 @@ export function createCastleWalk({floors,walls}, onShore, unobstructed) {
     if(shore && onShore(shore.x,shore.z) && (!floor||shore.distanceTo(source.origin)<floor.distance)) return shore;
     return floor?.point ?? null;
   }
-  function route(start,goal) {
-    if (!unobstructed(goal.x,goal.z)) return [];
-    const stride=.43;
-    const directions=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
-    const queue=[];
-    function push(node) {
-      let i=queue.length;
-      queue.push(node);
-      while(i>0) {
-        const parent=(i-1)>>1;
-        if(queue[parent].score<=node.score)break;
-        queue[i]=queue[parent]; i=parent;
-      }
-      queue[i]=node;
-    }
-    function pop() {
-      const result=queue[0],tail=queue.pop();
-      if(!queue.length)return result;
-      let i=0;
-      while(i*2+1<queue.length){
-        let child=i*2+1;
-        if(child+1<queue.length&&queue[child+1].score<queue[child].score)child++;
-        if(queue[child].score>=tail.score)break;
-        queue[i]=queue[child]; i=child;
-      }
-      queue[i]=tail;
-      return result;
-    }
-    const scores=new Map();
-    const estimate=(x,z)=>Math.hypot(goal.x-x,goal.z-z);
-    const initial={point:start.clone(),u:0,v:0,spent:0,score:estimate(start.x,start.z),parent:null};
-    push(initial);
-    for(let iterations=0;queue.length&&iterations<9500;iterations++){
-      const node=pop();
-      const {point}=node;
-      if(estimate(point.x,point.z)<stride*1.55 && resolve(point,goal.x,goal.z)!==null) {
-        const chain=[[goal.x,goal.z]];
-        for(let previous=node;previous.parent;previous=previous.parent)chain.push([previous.point.x,previous.point.z]);
-        return chain.reverse();
-      }
-      for(const [du,dv] of directions) {
-        const u=node.u+du,v=node.v+dv,x=start.x+u*stride,z=start.z+v*stride;
-        const y=resolve(point,x,z);
-        if(y===null)continue;
-        const id=u+','+v+','+Math.round(y/.24);
-        const spent=node.spent+Math.hypot(du,dv)*stride;
-        if((scores.get(id)??Infinity)<=spent)continue;
-        scores.set(id,spent);
-        push({point:new THREE.Vector3(x,y,z),u,v,spent,score:spent+estimate(x,z)*1.12,parent:node});
-      }
-    }
-    return [];
+  function route(start, goal) {
+    if (!unobstructed(goal.x, goal.z)) return [];
+    return findWalkPath(start, goal, resolve, (point) => resolve(point, goal.x, goal.z) !== null);
   }
   return {height,resolve,pick,route,dispose() { floorGeometry.dispose();wallGeometry.dispose();queryMaterial.dispose(); }};
 }

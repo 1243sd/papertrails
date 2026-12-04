@@ -53,10 +53,10 @@ function paintVapor(makeCanvas, seed, mist) {
   return canvas;
 }
 
-export function addSpringVapor({ makeCanvas, texture, own }, parent) {
+export function addSpringVapor({ makeCanvas, texture, own }, parent, positions) {
   sources ??= [paintVapor(makeCanvas, 13, false), paintVapor(makeCanvas, 8, false), paintVapor(makeCanvas, 37, true)];
   const maps = sources.map(texture);
-  const placements = [
+  const placements = positions ?? [
     [-8.45, 3.32, -5.70, 5.2, 2.10, .78, 0],
     [7.90, 3.30, -8.20, 5.7, 2.25, .75, 1],
     [.28, 2.83, -15.40, 4.85, 1.14, .45, 2],
@@ -85,13 +85,14 @@ export function addSpringVapor({ makeCanvas, texture, own }, parent) {
     cloud.position.set(x, y, z);
     cloud.scale.set(w, h, 1);
     parent.add(cloud);
-    return { cloud, x, y, z, opacity, foregroundDrift };
+    const drift = foregroundDrift || (positions ? Math.max(.48, w * .055) : .48);
+    return { cloud, x, y, z, opacity, foregroundDrift, drift };
   });
   return (time) => {
-    sprites.forEach(({ cloud, x, y, z, opacity, foregroundDrift }, i) => {
+    sprites.forEach(({ cloud, x, y, z, opacity, foregroundDrift, drift }, i) => {
       const phase = i * 2.34;
       const t = time * (.13 + (i % 3) * .026) + phase;
-      cloud.position.set(x + (foregroundDrift || .48) * Math.sin(t),
+      cloud.position.set(x + drift * Math.sin(t),
         y + (foregroundDrift ? .08 : .195) * Math.sin(t * 1.35 + phase), z + (foregroundDrift ? .24 : .12) * Math.cos(t));
       cloud.material.rotation = .05 * Math.sin(t * .74 + phase);
       cloud.material.opacity = opacity * (.96 + .04 * Math.sin(t * 1.72 + phase));

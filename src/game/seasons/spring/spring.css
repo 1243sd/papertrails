@@ -26,27 +26,108 @@ body:has(.spring-garden[open]) #hint { visibility: hidden; }
   pointer-events: none;
 }
 
-.spring-masthead p {
-  margin: 0 0 8px;
-  color: #6d7e65;
-  font: 600 12px Georgia, serif;
-  letter-spacing: .18em;
-  text-transform: uppercase;
-}
-
 .spring-masthead h2 {
   margin: 0;
+  color: #273d4a;
   font: 400 clamp(24px, 3.3vw, 41px) / 1.14 "STKaiti", "KaiTi", "Noto Serif CJK SC", serif;
-  letter-spacing: .16em;
+  letter-spacing: .08em;
+  text-shadow: 0 1px 10px #f7fcff;
 }
 
-.spring-garden[data-state="PHOTO_VIEW"] .spring-masthead > div { visibility: hidden; }
+.spring-garden:is([data-state="PHOTO_VIEW"], [data-state="MESSAGE_READING"]) .spring-masthead { visibility: hidden; }
 .spring-light { position: absolute; inset: 0; background: #f8f1e2; pointer-events: none; }
 .spring-accessible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
 
+.spring-panel {
+  position: absolute;
+  left: 50%;
+  bottom: max(34px, env(safe-area-inset-bottom));
+  width: min(350px, calc(100% - 36px));
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  padding: 17px 20px 15px;
+  background: #fff9eeeF;
+  border: 1px solid #cfb79a;
+  border-radius: 12px;
+  box-shadow: 0 12px 36px #223d4e2b;
+  text-align: center;
+}
+
+.spring-panel h3 { margin: 0 0 12px; font: 600 21px/1.35 "KaiTi", Georgia, serif; color: #3d4944; }
+.spring-panel p { margin: 0 0 12px; color: #645752; font: 13px/1.5 system-ui, sans-serif; overflow-wrap: anywhere; }
+.spring-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.spring-panel button, .spring-tools button, .spring-nearby {
+  border: 1px solid #ab9884;
+  background: #fffcf2;
+  color: #344940;
+  border-radius: 7px;
+  padding: 7px 13px;
+  font: 500 13px/1.3 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.spring-panel button:first-child { border-color: #8c5b64; background: #8c5b64; color: white; }
+.spring-garden button:focus-visible { outline: 2px solid #325b6d; outline-offset: 3px; }
+.spring-tools { position: absolute; top: max(28px, env(safe-area-inset-top)); right: max(34px, env(safe-area-inset-right)); display: flex; gap: 8px; }
+.spring-status, .spring-walk-hint, .spring-nearby {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.spring-status, .spring-walk-hint { padding: 6px 11px; border-radius: 5px; background: #fffcf2e8; font: 12px/1.3 system-ui, sans-serif; }
+.spring-nearby { bottom: max(57px, calc(28px + env(safe-area-inset-bottom))); }
+.spring-debug { position: absolute; top: 82px; left: 34px; color: white; background: #1c414ce5; padding: 6px 10px; font: 12px monospace; }
+
+.spring-prop-panel {
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: max-content;
+  max-width: min(480px, calc(100% - 32px));
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  box-sizing: border-box;
+  border: 1px solid #ccb89e;
+  border-radius: 8px;
+  background: #fffcf3f4;
+  box-shadow: 0 6px 20px #223d4e1e;
+}
+
+.spring-prop-panel h3 { margin: 0; font: 600 17px/1.4 "KaiTi", Georgia, serif; color: #384c41; }
+.spring-prop-panel p { margin: 4px 0 0; font: 13px/1.5 system-ui, sans-serif; color: #605c51; }
+.spring-prop-panel button {
+  flex: none;
+  border: 1px solid #ab9884;
+  border-radius: 6px;
+  padding: 7px 12px;
+  background: #fffcf2;
+  color: #344940;
+  font: 500 13px/1.3 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.spring-scope {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, transparent 0 min(35vh, 41vw), #af9366 min(35.2vh, 41.3vw),
+    #332d2a min(35.7vh, 41.9vw), #1b262af5 min(37.8vh, 44.4vw), #1b262afb 100%);
+}
+
+.spring-garden:has(.spring-scope:not([hidden])) .spring-masthead h2 { color: #fff3dc; text-shadow: none; }
+
 @media (max-width: 600px) {
-  .spring-masthead { inset: max(23px, env(safe-area-inset-top)) 17px auto; }
-  .spring-garden:not([data-state="MESSAGE_READING"]) .spring-masthead > div {
-    margin-top: clamp(0px, calc(50dvh - 220px), 220px);
-  }
+  .spring-masthead { inset: max(25px, env(safe-area-inset-top)) auto auto 17px; }
+  .spring-masthead h2 { font-size: 20px; }
+  .spring-tools { top: max(21px, env(safe-area-inset-top)); right: 17px; }
+  .spring-tools button { padding: 6px 8px; }
+  .spring-garden .spring-walk-hint { display: none; }
+  .spring-nearby { bottom: max(24px, env(safe-area-inset-bottom)); }
 }

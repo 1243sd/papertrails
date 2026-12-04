@@ -57,8 +57,8 @@ function cardStock(g, width, height) {
 }
 
 export function createSpringReveal(stage) {
-  const { group, mesh, paper, own, texture, makeCanvas, garden, bloom } = stage;
-  const photo = group(bloom.root, 'bloom-memory-frame');
+  const { group, mesh, paper, own, texture, makeCanvas, photoMount, tagMount } = stage;
+  const photo = group(photoMount, 'bloom-memory-frame');
   const frameBox = mesh(photo, new THREE.BoxGeometry(1, 1, .072), paper('#f7f0e5'));
   const matBoard = mesh(photo, new THREE.BoxGeometry(1, 1, .019), paper('#d9bcae'), 0, 0, .039);
   const photoMaterial = own(new THREE.MeshBasicMaterial({ color: '#f1e7d5' }));
@@ -93,7 +93,7 @@ export function createSpringReveal(stage) {
   }
   fitPhoto();
 
-  const post = group(garden, 'botanical-tag-stand', 1.98, .01, 1.54);
+  const post = group(tagMount, 'botanical-tag-stand');
   const wood = paper('#9c8261');
   mesh(post, new THREE.BoxGeometry(.078, 1.10, .083), wood, 0, .55, -.03).rotation.z = -.09;
   const tag = group(post, 'botanical-memory-tag', .055, .99, .05);

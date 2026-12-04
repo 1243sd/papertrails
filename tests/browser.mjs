@@ -240,7 +240,7 @@ try {
         await command('Emulation.setTouchEmulationEnabled', { enabled: false });
         await command('Emulation.setEmulatedMedia', { features: [] });
         await command('Emulation.setDeviceMetricsOverride', { width: 960, height: 610, deviceScaleFactor: 1, mobile: false });
-        console.log('spring-scene: 桌面动画、横竖图、长留言及触摸交互通过');
+        console.log('spring-scene: 登堡、六类场景互动、照片、长留言及触摸操作通过');
         if (process.argv[2] === 'spring-scene') break;
       }
       if (!reloaded && (autumnOnly || !process.argv[2])) {
