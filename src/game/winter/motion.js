@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createWinterTreeLight } from './tree-light.js';
 
 const snowCounts = { low: [36, 52, 22], med: [60, 88, 38], high: [95, 130, 58] };
 const clamp = (n) => Math.max(0, Math.min(1, n));
@@ -48,6 +49,7 @@ export function createWinterMotion(stage, initialQuality) {
     });
   const smoke = points('chimney-smoke', chimneys.length * 7, '#c1d5de', .22, .35);
   const bulbs = tree.group.getObjectByName('christmas-lights');
+  const goldenOrbit = createWinterTreeLight(tree.group, owned);
   const aura = points('christmas-lantern-halos', bulbs.count, '#ffbf69', .14, .21);
   aura.mesh.material.blending = THREE.AdditiveBlending;
   tree.group.add(aura.mesh);
@@ -80,6 +82,7 @@ export function createWinterMotion(stage, initialQuality) {
       layer.geometry.setDrawRange(0, layer.count);
     });
     smoke.geometry.setDrawRange(0, level === 'low' ? 14 : chimneys.length * 7);
+    goldenOrbit.setQuality(level);
   }
 
   function update(dt) {
@@ -113,6 +116,7 @@ export function createWinterMotion(stage, initialQuality) {
     const light = ease(t, 2.05, 1.65);
     tree.update(reduced ? 0 : dt, light);
     aura.mesh.material.opacity = light * (.22 + Math.sin(ambient * 1.29) * .035);
+    goldenOrbit.update(ambient, light * (reduced ? .58 : chapter === 2 ? .60 : 1 - .27 * chapterBlend));
     foreground.visible = t > 1.81;
     traveller.visible = t > 1.94;
     traveller.scale.y = Math.max(.02, ease(t, 1.94, .54));

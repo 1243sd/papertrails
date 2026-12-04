@@ -22,6 +22,7 @@ import birdsUrl from './audio/birds.wav?url';
 import rainUrl from './audio/rain-loop.wav?url';
 import leavesUrl from './audio/yezi.mp3?url';
 import desertUrl from './audio/shamo.mp3?url';
+import winterMusicUrl from './audio/winter.mp3?url';
 import { createDayNight } from './render/daynight.js';
 import { createLife } from './life/life.js';
 import { createAnimals } from './life/animals.js';
@@ -74,6 +75,27 @@ async function boot() {
     pinewood: createLoopingSound(audio, rainUrl, .52),
   };
   let ambience;
+  let winterTrack, restoreMapMusic;
+
+  function updateWinterMusic(inSnow) {
+    if (!inSnow) {
+      if (restoreMapMusic) {
+        restoreMapMusic();
+        restoreMapMusic = undefined;
+        winterTrack.currentTime = 0;
+      }
+      return;
+    }
+    if (restoreMapMusic) return;
+    if (!winterTrack) {
+      winterTrack = new Audio();
+      winterTrack.preload = 'none';
+      winterTrack.src = winterMusicUrl;
+      winterTrack.loop = true;
+      winterTrack.volume = .62;
+    }
+    restoreMapMusic = music.useSceneTrack(winterTrack);
+  }
   const daynight = createDayNight({ scene, night: params.get('night') === '1' });
   // ambient life + weather (leaves, snow, rain, birds, chimney smoke, fireflies ...): 2 draw calls; ?life=0 disables it
   const life = params.get('life') === '0' || CONFIG.life.enabled === false ? null : createLife({ scene, assets, wfc, world, daynight, camera: follow.camera, quality, seed });
@@ -83,12 +105,12 @@ async function boot() {
   const game = createGame({ scene, renderer, world, wfc, traveller, follow, controls, lights, post, daynight, music, audio, life, assets, materials, seed, quality });
   follow.setAssistGate(game.modal);
   controls.setInputGate(game.modal);
-  // N: day / night, M: music on / off (keys only - no on-screen UI)
+  // N: day / night, M: shared map piano on / off (keys only - no on-screen UI)
   window.addEventListener('keydown', (e) => {
     if (game.treasureScene() || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'KeyN') daynight.toggle();
     else if (e.code === 'KeyV' && !game.modal()) views.next();
-    else if (e.code === 'KeyM') music.toggle();
+    else if (e.code === 'KeyM' && !restoreMapMusic) music.toggle();
   });
 
   // The tiles cast shadows through BatchedMeshes, everything else through plain meshes.
@@ -109,6 +131,7 @@ async function boot() {
     state.frame = loop.frame;
     const treasureScene = game.treasureScene();
     if (treasureScene) {
+      updateWinterMusic(false);
       ambience?.stop();
       ambience = undefined;
       place.hidden = true;
@@ -131,6 +154,7 @@ async function boot() {
     daynight.update(dt);
     traveller.wardrobe.update(dt, daynight.night);
     const biome = traveller.wardrobe.biome;
+    updateWinterMusic(biome === 'snow');
     const nextAmbience = biomeSounds[biome];
     if (ambience !== nextAmbience) {
       ambience?.stop();

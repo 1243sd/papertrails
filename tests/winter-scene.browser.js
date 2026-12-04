@@ -55,6 +55,7 @@ export async function checkWinterStage({ game, render, update, renderer, travell
     await winter.ready;
     chapter(0);
     frames(380);
+    calls.length = 0;
     render(0);
     assert(calls.length === 1 && calls[0] === 'winter-storybook', '绘本期间应跳过游戏地图的完整渲染');
     assert(camera.isPerspectiveCamera && camera.aspect === innerWidth / innerHeight, '故事书相机需跟随真实视口比例');
@@ -67,9 +68,22 @@ export async function checkWinterStage({ game, render, update, renderer, travell
       '两只猫应使用动物图集中的对应姿势');
     const nearSnow = scene.getObjectByName('snow-layer-3');
     assert(nearSnow.isPoints && nearSnow.geometry.drawRange.count === 22, '低画质应减少飘雪');
+    const goldStream = scene.getObjectByName('winter-tree-gold-stream');
+    const goldSparks = scene.getObjectByName('winter-tree-gold-sparks');
+    const starFlare = scene.getObjectByName('winter-tree-star-flare');
+    assert(goldStream?.visible && goldSparks?.visible && goldSparks.isPoints
+      && starFlare?.visible && goldStream.parent === starFlare.parent
+      && goldStream.parent === goldSparks.parent && goldSparks.geometry.drawRange.count === 96,
+      '开场展开后，金色流光和光粒应环绕圣诞树');
+    const goldClock = goldSparks.material.uniforms.clock;
+    const orbitTime = goldClock.value;
     winter.setQuality('high');
     frames(1);
     assert(nearSnow.geometry.drawRange.count === 58, '高画质应提高飘雪密度');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    assert(goldSparks.geometry.drawRange.count === 224
+      && (reduced ? goldClock.value === orbitTime : goldClock.value > orbitTime),
+      '金色光粒应随画质调整密度，并尊重减少动态效果设置');
     winter.setQuality('med');
     frames(1);
     assert(nearSnow.geometry.drawRange.count === 38, '中画质粒子配置应介于两者之间');
@@ -128,7 +142,8 @@ export async function checkWinterStage({ game, render, update, renderer, travell
     const player = dialog.querySelector('.winter-player');
     const video = player.querySelector('video');
     for (let i = 0; i < 100 && video.readyState < 2; i++) await new Promise((resolve) => setTimeout(resolve, 30));
-    assert(!player.hidden && video.readyState >= 2 && video.videoWidth > 0 && !music.on, '视频应能在本地播放器解码，播放时暂停背景音乐');
+    assert(!player.hidden && video.readyState >= 2 && video.videoWidth > 0 && music.on === musicOn,
+      '视频应能在本地播放器解码，并保留地图音乐偏好');
     const clipUrl = video.src;
     render(0);
     await capture(mobile ? 'winter-video-portrait.png' : 'winter-video.png');
@@ -136,9 +151,11 @@ export async function checkWinterStage({ game, render, update, renderer, travell
     assert(player.hidden && !video.hasAttribute('src') && video.paused && music.on === musicOn
       && await fetch(clipUrl).then(() => false, () => true), '退出播放器应暂停视频并释放本地 URL');
     let released = false;
+    let releasedGold = false;
     nearSnow.geometry.addEventListener('dispose', () => { released = true; });
+    goldStream.geometry.addEventListener('dispose', () => { releasedGold = true; });
     esc();
-    assert(!winter.active && !game.modal() && released, 'Esc 应关闭绘本、释放粒子几何体并恢复输入');
+    assert(!winter.active && !game.modal() && released && releasedGold, 'Esc 应关闭绘本、释放粒子几何体并恢复输入');
     calls.length = 0;
     update(0);
     render(0);

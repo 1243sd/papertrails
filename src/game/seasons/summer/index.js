@@ -250,11 +250,6 @@ export function createSummer({ renderer, controls, quality, audio, music }) {
   });
   dialog.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
   dialog.addEventListener('keydown', (event) => {
-    if (event.code === 'KeyM' && music && !event.ctrlKey && !event.altKey && !event.metaKey) {
-      event.preventDefault();
-      if (!event.repeat) music.toggle();
-      return;
-    }
     if (event.code === 'Space' && !event.ctrlKey && !event.altKey && !event.metaKey && stage) {
       event.preventDefault();
       if (!event.repeat && !stage.fireworks.active) {

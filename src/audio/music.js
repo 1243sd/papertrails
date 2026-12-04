@@ -180,7 +180,7 @@ function bufferFor(ctx, bus, midi) {
   return b;
 }
 
-function playNote(ctx, bus, t, midi, vel) {
+function playNote(ctx, bus, t, midi, vel, output = bus.dry) {
   const f = 440 * Math.pow(2, (midi - 69) / 12);
   const src = ctx.createBufferSource();
   src.buffer = bufferFor(ctx, bus, midi);
@@ -193,8 +193,8 @@ function playNote(ctx, bus, t, midi, vel) {
   if (ctx.createStereoPanner) {
     const pan = ctx.createStereoPanner();
     pan.pan.value = Math.max(-0.45, Math.min(0.45, (midi - 60) / 55));
-    g.connect(pan); pan.connect(bus.dry);
-  } else g.connect(bus.dry);
+    g.connect(pan); pan.connect(output);
+  } else g.connect(output);
   src.start(t);
 }
 
@@ -234,8 +234,9 @@ export function createMusic({ audio }) {
       bus.out.gain.setTargetAtTime(mapMusic ? M.gain : 0, t, fade);
     }
     if (sceneTrack) {
-      if (on && !audio.muted) sceneTrack.play().catch(() => {});
-      else sceneTrack.pause();
+      const { track, paused } = sceneTrack;
+      if (!paused && !audio.muted) track.play().catch(() => {});
+      else track.pause();
     }
   }
   function tick() {
@@ -248,8 +249,8 @@ export function createMusic({ audio }) {
     if (until > done) { schedule(ctx, bus, origin, done, until); done = until; }
   }
   const timer = setInterval(tick, 60);
-  // ---- chime (gameplay feedback): one quiet note of the same felt piano, taken from the chord of the bar that is
-  // sounding, so it always harmonises. Goes through the music bus: M / mute silence it. Only pitches that are
+  // ---- chime (gameplay feedback): one quiet note of the same felt piano, taken from the current chord.
+  // It goes through the effects bus independently of the piano soundtrack. Only pitches that are
   // already synthesised are used (no hitch); before the audio context exists it does nothing.
   const CHIME = {
     scrap: { lo: 76, hi: 84, vel: 0.15, notes: 1 }, // single high soft note
@@ -261,7 +262,8 @@ export function createMusic({ audio }) {
   let chimeTurn = 0;
   function chime(kind = 'scrap') {
     const k = CHIME[kind] || CHIME.scrap;
-    if (!bus || !ctx || ctx.state !== 'running' || !on || audio.muted || sceneTrack || M.gain <= 0) return false;
+    const output = audio.effectsInput;
+    if (!bus || !output || ctx.state !== 'running' || audio.muted) return false;
     const now = ctx.currentTime;
     if (now - chimeAt < 0.25) return false;
     const beat = 60 / M.bpm;
@@ -277,11 +279,11 @@ export function createMusic({ audio }) {
     chimeAt = now;
     chimeTurn++;
     if (k.notes === 1) {
-      playNote(ctx, bus, now + 0.02, chimeCand[(chimeTurn * 2) % chimeCand.length], k.vel);
+      playNote(ctx, bus, now + 0.02, chimeCand[(chimeTurn * 2) % chimeCand.length], k.vel, output);
     } else {
       const a = chimeCand.length > 1 ? chimeTurn % (chimeCand.length - 1) : 0;
-      playNote(ctx, bus, now + 0.02, chimeCand[a], k.vel);
-      if (chimeCand.length > 1) playNote(ctx, bus, now + 0.02 + k.gap, chimeCand[a + 1], k.vel * 1.1);
+      playNote(ctx, bus, now + 0.02, chimeCand[a], k.vel, output);
+      if (chimeCand.length > 1) playNote(ctx, bus, now + 0.02 + k.gap, chimeCand[a + 1], k.vel * 1.1, output);
     }
     return true;
   }
@@ -292,17 +294,23 @@ export function createMusic({ audio }) {
     chime,
     toggle() { on = !on; level(); return on; },
     useSceneTrack(track) {
-      sceneTrack?.pause();
-      sceneTrack = track;
+      sceneTrack?.track.pause();
+      const selection = { track, paused: false };
+      sceneTrack = selection;
       level();
       return () => {
-        if (sceneTrack !== track) return;
-        sceneTrack.pause();
+        if (sceneTrack !== selection) return;
+        track.pause();
         sceneTrack = null;
         level();
       };
     },
+    setSceneTrackPaused(track, paused) {
+      if (!sceneTrack || sceneTrack.track !== track || sceneTrack.paused === paused) return;
+      sceneTrack.paused = paused;
+      level();
+    },
     refresh: level,
-    dispose() { clearInterval(timer); sceneTrack?.pause(); if (bus) bus.out.disconnect(); },
+    dispose() { clearInterval(timer); sceneTrack?.track.pause(); if (bus) bus.out.disconnect(); },
   };
 }

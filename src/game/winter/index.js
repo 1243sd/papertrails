@@ -5,6 +5,7 @@ import { createWinterStage } from './stage.js';
 import { createWinterMotion } from './motion.js';
 import { createWinterAlbum } from './album.js';
 import { createWinterSigns } from './signs.js';
+import christmasMusicUrl from '../../audio/merry-christmas.mp3?url';
 import './winter.css';
 
 const chapters = ['冬日相遇', '爱的印记', '冬日来信'];
@@ -151,7 +152,7 @@ export function createWinter({ renderer, controls, assets, materials, quality, p
   let letterManualScroll = false;
   let letterLines = [];
   let videoUrl = '';
-  let resumeMusic = false;
+  let christmasTrack, restoreMusic;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let width = 1, height = 1;
 
@@ -193,6 +194,9 @@ export function createWinter({ renderer, controls, assets, materials, quality, p
 
   function close() {
     if (!stage) return;
+    restoreMusic?.();
+    restoreMusic = undefined;
+    if (christmasTrack) christmasTrack.currentTime = 0;
     releaseVideo();
     finishLetterReveal();
     album.dispose();
@@ -227,6 +231,16 @@ export function createWinter({ renderer, controls, assets, materials, quality, p
     focus = document.activeElement;
     dialog.showModal();
     dialog.focus({ preventScroll: true });
+    if (music) {
+      if (!christmasTrack) {
+        christmasTrack = new Audio();
+        christmasTrack.preload = 'none';
+        christmasTrack.src = christmasMusicUrl;
+        christmasTrack.loop = true;
+        christmasTrack.volume = .62;
+      }
+      restoreMusic = music.useSceneTrack(christmasTrack);
+    }
   }
 
   function update(dt) {
@@ -267,8 +281,7 @@ export function createWinter({ renderer, controls, assets, materials, quality, p
     if (!blob) return;
     releaseVideo();
     videoUrl = URL.createObjectURL(blob);
-    resumeMusic = !!music?.on;
-    if (resumeMusic) music.toggle();
+    music?.setSceneTrackPaused(christmasTrack, true);
     videoCaption.textContent = album.caption;
     player.hidden = false;
     video.muted = !!audio?.muted;
@@ -286,8 +299,7 @@ export function createWinter({ renderer, controls, assets, materials, quality, p
     URL.revokeObjectURL(videoUrl);
     videoUrl = '';
     player.hidden = true;
-    if (resumeMusic && !music.on) music.toggle();
-    resumeMusic = false;
+    music?.setSceneTrackPaused(christmasTrack, false);
   }
 
   function measureLetter() {
@@ -481,6 +493,10 @@ export function createWinter({ renderer, controls, assets, materials, quality, p
     },
     dispose() {
       close();
+      if (christmasTrack) {
+        christmasTrack.removeAttribute('src');
+        christmasTrack.load();
+      }
       unsubscribe();
       dialog.remove();
     },
