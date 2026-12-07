@@ -62,7 +62,7 @@ function flowers(stage, point) {
   const head = new THREE.IcosahedronGeometry(1, 0);
   const palette = ['#e694b1', '#f1c3d6', '#f3d09a', '#c4819d'].map(stage.paper);
   const blooms = Array.from({ length: 14 }, (_, i) => {
-    const item = stage.group(root, '', (i % 7 - 3) * .32, .6, (i < 7 ? .22 : -.25) + Math.sin(i * 2.03) * .12);
+    const item = stage.group(root, '', (i % 7 - 3) * .16, .39, (i < 7 ? .34 : -.39) + Math.sin(i * 2.03) * .12);
     const height = .18 + i % 4 * .045;
     stage.mesh(item, stem, stage.paper('#70854a'), 0, height * .5, 0).scale.y = height;
     stage.mesh(item, head, palette[i % palette.length], .018, height, 0).scale.set(.103, .071, .096);

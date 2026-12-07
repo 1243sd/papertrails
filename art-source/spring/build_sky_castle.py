@@ -42,8 +42,18 @@ def xyz(x, y, z):
 
 # The narrower hull keeps a longer approach to the bow. Geometry and its
 # collision and interaction anchors are laid out in the same coordinate space.
-HULL_WIDTH = .73
-HULL_LENGTH = 1.23
+HULL_WIDTH = .52
+HULL_LENGTH = 1.51
+# The undercarriage study uses its original metre-space proportions below the deck.
+CARRIAGE_SCALE_X = HULL_WIDTH / .73
+CARRIAGE_SCALE_Z = HULL_LENGTH / 1.23
+LAWN_BOUNDS = (-2.60, 2.60, -2.82, 3.83)
+LAWN_HEIGHT = .024
+COURT_PLANTERS = [(-2.64, -3.63, .69, .42), (2.61, 4.12, .72, .43)]
+LEFT_TREE_POD = (-6.85, 3.27, .9, .78)
+CROWN_TREE_POD = (4.58, -10.15, 8.18)
+FLOWER_BED = (14.82, .75, 1.38)
+FLOWER_BED_SIZE = (1.41, 1.98)
 
 
 def hull_layout(x, y, z):
@@ -228,13 +238,13 @@ for z in (-.95, 4.6):
     block('Terrace parapet %s' % z, -17.72, z, 2.95, .19, .9, 1.52, limestone)
 
 
-def barrier(name, a, b, height, low=0, width=.23):
+def barrier(name, a, b, height, low=0, width=.23, target=model):
     x1, z1 = a
     x2, z2 = b
     length = math.hypot(x2-x1, z2-z1)
     dx, dz = -(z2-z1)*width/(2*length), (x2-x1)*width/(2*length)
     outline = [(x1+dx, z1+dz), (x2+dx, z2+dz), (x2-dx, z2-dz), (x1-dx, z1-dz)]
-    loft(name, outline, [(1, low), (1, height)], limestone)
+    loft(name, outline, [(1, low), (1, height)], limestone if target == model else None, target)
 
 
 for i, a in enumerate(deck):
@@ -375,6 +385,7 @@ def anchor(name, x, y, z, target=anchors):
     obj.empty_display_size = .5
     obj.location = xyz(x, y, z)
     target.objects.link(obj)
+    return obj
 
 
 for args in [
@@ -413,12 +424,151 @@ for name, eye, target in [
     if name.startswith('01'):
         scene.camera = camera
 
+
+def stacked_decks():
+    # Retire the continuous plate and rebuild both the visible decks and their
+    # navigation from the same pieces. Coordinates here use hull_layout at export.
+    retired = ('Deck foundation', 'Lawn retaining cut', 'Open lawn tint', 'Plaza ',
+               'Terrace approach', 'Conservatory approach', 'Launch gangway', 'Main gate approach',
+               'Raised observation deck', 'Accessible terrace ramp', 'Terrace parapet',
+               'Forecourt rail', 'West overlook surround', 'Deck parapet', 'Launch bridge support',
+               'Launch platform', 'Launch ring', 'Launch rim')
+    for obj in list(floors.objects) + list(walls.objects) + [o for o in model.objects if o.name.startswith(retired)]:
+        bpy.data.objects.remove(obj, do_unlink=True)
+    footprints.clear()
+
+    sites = {
+        'ENTRY_START': (0, -1, 15.7), 'LANDING_POINT': (0, 0, 1.05),
+        'PLAZA_CENTER': (0, 0, -.2), 'EXIT': (0, -1, 10.55),
+        'PHOTO_FRAME': (-2.7, 1.36, -2.06), 'MESSAGE_TAG': (2.7, 0, -2.06),
+        'FOUNTAIN': (11.72, .75, 1.20), 'BENCH_01': (-4.32, 0, -1.27),
+        'BENCH_02': (4.32, 0, -1.24), 'FLOWER_BED_01': FLOWER_BED,
+        'GREENHOUSE_ENTRY': (13.90, .75, -.48), 'OBSERVATION_DECK': (-12.1, .9, 0),
+        'TELESCOPE': (-13.85, 1.05, -.73), 'CAT_LEFT': (-12.70, .9, .95),
+        'CAT_RIGHT': (10.92, .75, -.54),
+    }
+    for name, location in sites.items():
+        anchors.objects['ANCHOR_' + name].location = xyz(*location)
+
+    for prefixes, site, old in [
+        (('Fountain ',), 'FOUNTAIN', (9.5, 0, 2)),
+        (('Bench seat 0', 'Bench back 0', 'Bench support 0'), 'BENCH_01', (-8.65, 0, 3.725)),
+        (('Bench seat 1', 'Bench back 1', 'Bench support 1'), 'BENCH_02', (7.95, 0, 6.225)),
+        (('Conservatory door',), 'GREENHOUSE_ENTRY', (13.9, 0, -.48)),
+    ]:
+        delta = Vector(xyz(*(new-before for new, before in zip(sites[site], old))))
+        for obj in model.objects:
+            if obj.name.startswith(prefixes):
+                if site == 'FOUNTAIN':
+                    for vertex in obj.data.vertices:
+                        vertex.co.y = (vertex.co.y + old[2])*.61 - old[2]
+                obj.location += delta
+    for obj in list(model.objects):
+        if obj.name.startswith(('Raised flower bed', 'Flower bed planting')):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    for site, dx, dz, height, base_y in [
+        ('FOUNTAIN', 1.13, .69, 1.32, .75),
+        ('FLOWER_BED_01', FLOWER_BED_SIZE[0]/(2*HULL_WIDTH), FLOWER_BED_SIZE[1]/(2*HULL_LENGTH), .76, .75),
+        ('BENCH_01', 1.14, .32, 1.03, 0), ('BENCH_02', 1.14, .32, 1.03, 0),
+        ('PHOTO_FRAME', .15, .16, 1.38, 0), ('MESSAGE_TAG', .12, .14, .92, 0),
+        ('TELESCOPE', .32, .24, 1.4, .9),
+    ]:
+        x, _, z = sites[site]
+        obstacle(site + ' footing', x-dx, x+dx, z-dz, z+dz, base_y+height, base_y-.06)
+    for i, (x, z, w, d) in enumerate(COURT_PLANTERS):
+        obstacle(f'Court edge planter {i} collision', (x-w/2)/HULL_WIDTH, (x+w/2)/HULL_WIDTH,
+                 (z-d/2)/HULL_LENGTH, (z+d/2)/HULL_LENGTH, .49)
+    x, z, y, r = LEFT_TREE_POD
+    obstacle('Port tree pit collision', (x-r)/HULL_WIDTH, (x+r)/HULL_WIDTH,
+             (z-r)/HULL_LENGTH, (z+r)/HULL_LENGTH, y+.57, y-.05)
+    obstacle('Closed conservatory dome', 10.10, 17.70, -5.56, -.94, 5.3, .70)
+    obstacle('Closed rear hall', -3.0, 3.0, -7.44, -7.06, 3.8, -.1)
+
+    def slab(name, x1, x2, z1, z2, from_y, to_y=None, *, along='z', thickness=.36, walkable=True):
+        to_y = from_y if to_y is None else to_y
+
+        def elevation(x, z):
+            ratio = (x-x1)/(x2-x1) if along == 'x' else (z-z1)/(z2-z1)
+            return from_y + (to_y-from_y)*ratio
+
+        outline = [(x1,z2), (x2,z2), (x2,z1), (x1,z1)]
+        lower = [(x, elevation(x,z)-thickness, z) for x,z in outline]
+        upper = [(x, elevation(x,z), z) for x,z in outline]
+        geometry(name, lower+upper, [(3,2,1,0), (0,1,5,4), (1,2,6,5), (2,3,7,6), (3,0,4,7), (4,5,6,7)], stone)
+        if not walkable:
+            return
+        xs = sorted({x1, x2, *(x for a,b,_,_ in footprints for x in (a,b) if x1 < x < x2)})
+        zs = sorted({z1, z2, *(z for _,_,a,b in footprints for z in (a,b) if z1 < z < z2)})
+        points = [(x, elevation(x,z), z) for z in zs for x in xs]
+        faces = []
+        for j, (c,d) in enumerate(zip(zs,zs[1:])):
+            for i, (a,b) in enumerate(zip(xs,xs[1:])):
+                if any(l < (a+b)/2 < r and f < (c+d)/2 < k for l,r,f,k in footprints):
+                    continue
+                p = j*len(xs)+i
+                faces.append((p+len(xs), p+len(xs)+1, p+1, p))
+        geometry(name + ' navigation', points, faces, target=floors)
+
+    slab('Pocket courtyard', -5.95, 5.95, -2.58, 2.95, 0, thickness=.68)
+    lawn_x1, lawn_x2, lawn_z1, lawn_z2 = LAWN_BOUNDS
+    edge = [(x/HULL_WIDTH,z/HULL_LENGTH) for x,z in [(lawn_x1,lawn_z2),(lawn_x2,lawn_z2),
+            (lawn_x2,lawn_z1),(lawn_x1,lawn_z1)]]
+    loft('Continuous courtyard lawn',edge,[(1,-.020),(1,.012),(.996,LAWN_HEIGHT)],greens[0],
+         center=(0,(lawn_z1+lawn_z2)/(2*HULL_LENGTH)))
+    slab('Bow incline from lower deck', -2.25, 2.25, 2.95, 7.6, 0, -1, thickness=.34)
+    slab('Lower bow gangway', -2.25, 2.25, 7.6, 14.3, -1, thickness=.42)
+    slab('Separate bow landing pad', -3.1, 3.1, 14.3, 16.75, -1, thickness=.56)
+    slab('Port open ramp', -10.0, -5.95, -.94, 1.05, .9, 0, along='x')
+    slab('Raised port lookout', -15.55, -10.0, -1.65, 1.68, .9, thickness=.60)
+    slab('Starboard open ramp', 5.95, 9.45, -.77, 1.01, 0, .75, along='x')
+    slab('Raised starboard garden', 9.45, 16.85, -1.08, 2.67, .75, thickness=.64)
+    slab('Aft hall entry stair spine', -2.4, 2.4, -7.14, -2.58, .64, 0)
+    slab('Rear hall masonry bed', -7.2, 7.2, -14.35, -7.14, -.035, thickness=1.0, walkable=False)
+    slab('Conservatory raised foundation', 9.94, 17.86, -5.73, -1.08, .75, thickness=.52, walkable=False)
+
+    def rail(name, a, b, y):
+        for target in (model, walls):
+            barrier(name, a, b, y+.56, y-.04, width=.14, target=target)
+
+    # Stop each rail at the opening to its own ramp or bridge.
+    for side in (-1,1):
+        rail('Courtyard bow return', (side*2.25,2.95), (side*5.95,2.95), 0)
+        rail('Courtyard aft return', (side*2.4,-2.58), (side*5.95,-2.58), 0)
+        z1,z2 = (-.94,1.05) if side < 0 else (-.77,1.01)
+        rail('Courtyard side rear', (side*5.95,-2.58), (side*5.95,z1), 0)
+        rail('Courtyard side front', (side*5.95,z2), (side*5.95,2.95), 0)
+        rail('Bow footbridge side', (side*2.25,7.6), (side*2.25,14.3), -1)
+        rail('Landing pad outer edge', (side*3.1,14.3), (side*3.1,16.75), -1)
+    rail('Landing pad end rail', (-3.1,16.75), (3.1,16.75), -1)
+    for x1,x2,z1,z2,y in [(-15.55,-10,-1.65,1.68,.9), (9.45,16.85,-1.08,2.67,.75)]:
+        rail('Terrace front edge', (x1,z2), (x2,z2), y)
+        outer = x1 if x2 < 0 else x2
+        rail('Terrace outer edge', (outer,z1), (outer,z2), y)
+
+    ascent = [(0,.35,26.0),(-2,3,29),(-9,1,34),(-16,-6.5,38),(-22,-8.5,41),
+              (-19,1,44),(-10,11,43),(0,24,34)]
+    descent = [(0,24,34),(7,20.8,31),(9,16.3,23),(5.9,12.5,16),
+               (1.9,7.7,11),(.45,2.6,5.8),(0,.48,2.19)]
+    for label, points in [('ASCENT', ascent), ('DESCENT', descent)]:
+        for i, (x,y,z) in enumerate(points):
+            flight.objects[f'FLIGHT_{label}_{i:02d}'].location = xyz(x,y,z)
+    for obj in flight.objects:
+        if obj.name.startswith('FLIGHT_ORBIT_'):
+            obj.location.y *= 34/31.5
+
+
+terraced = not blockout_only and not full_draft
+if terraced:
+    stacked_decks()
+
 if not blockout_only:
     finish = run_path(str(SOURCE / ('castle_art.py' if full_draft else 'castle_terraced_blockout.py')), init_globals={
         key: globals()[key] for key in (
             'geometry', 'loft', 'block', 'drum', 'ring', 'material', 'xyz', 'model', 'deck',
             'limestone', 'trim', 'stone', 'plaster', 'roof', 'base', 'dark', 'metal', 'blue', 'glass',
-            'anchor', 'hull_layout',
+            'anchor', 'hull_layout', 'greens', 'LAWN_BOUNDS', 'LAWN_HEIGHT', 'COURT_PLANTERS',
+            'LEFT_TREE_POD', 'CROWN_TREE_POD', 'FLOWER_BED', 'FLOWER_BED_SIZE',
         )
     })
     pivots = finish['pivots']
@@ -426,12 +576,12 @@ else:
     pivots = {}
 
 bpy.context.view_layer.update()
-if not blockout_only and not full_draft:
+if terraced:
     gear_origins = {side: pivots['GEAR_'+side+'_MAIN'][0] for side in ('BOW', 'PORT')}
     for obj in model.objects:
+        if obj.get('art_module') == 'OUTBOARD_WINGS' or obj.get('art_export_meters'):
+            continue
         module = obj.get('art_module')
-        if module == 'OUTBOARD_WINGS':
-            continue  # The sails and their bearings are built to the revised dimensions.
         shift = None
         if module == 'RECESSED_TRANSMISSION_BAY' or obj.name.startswith('GEAR_BOW_'):
             shift = gear_origins['BOW'] * (HULL_WIDTH - 1)
@@ -440,6 +590,16 @@ if not blockout_only and not full_draft:
         # Bake the layout into the mesh so moving nodes retain unit scale.
         # The gear bays translate across the hull as complete assemblies.
         world = obj.matrix_world.copy()
+        if obj.get('art_world_space'):
+            for vertex in obj.data.vertices:
+                p = world @ vertex.co
+                if obj.name.startswith('Core '):
+                    vertex.co = (p.x, p.y-1.17, p.z)
+                else:
+                    vertex.co = (p.x * CARRIAGE_SCALE_X, p.y * CARRIAGE_SCALE_Z, p.z)
+            obj.matrix_world = Matrix.Identity(4)
+            obj.data.update()
+            continue
         for vertex in obj.data.vertices:
             p = world @ vertex.co
             vertex.co = (p.x * HULL_WIDTH if shift is None else p.x + shift, p.y * HULL_LENGTH, p.z)
@@ -454,17 +614,17 @@ if not blockout_only and not full_draft:
             obj.data.update()
 
     for obj in anchors.objects:
+        if obj.get('art_export_meters'):
+            continue
         obj.location.x *= HULL_WIDTH
         obj.location.y *= HULL_LENGTH
-    for obj in flight.objects:
-        if not obj.name.startswith('FLIGHT_ORBIT_') and abs(obj.location.y) < 18:
-            obj.location.y *= HULL_LENGTH
-
     for name, (x, y, z) in list(pivots.items()):
         if name.startswith('GEAR_'):
             side = name.split('_')[1]
             pivots[name] = (x + gear_origins[side] * (HULL_WIDTH - 1), y, z * HULL_LENGTH)
-        elif not name.startswith('WING_'):
+        elif name == 'CORE_GIMBAL':
+            pivots[name] = (x, y, z+1.17)
+        elif name not in finish['world_space_pivots']:
             pivots[name] = hull_layout(x, y, z)
 
 bpy.context.view_layer.update()
@@ -490,18 +650,16 @@ for group in (floors, walls, flight, anchors):
     group.hide_viewport = True
 
 # The editable file mirrors the assembly and exposes the pivot of each moving part.
-if not blockout_only and not full_draft:
-    # A blockout is reviewed in neutral clay, including the retained garden and hull surfaces.
-    surfaces = {slot.material for obj in model.all_objects if obj.type == 'MESH'
-                for slot in obj.material_slots if slot.material}
+if terraced:
+    surfaces = {slot.material for obj in model.objects for slot in obj.material_slots if slot.material}
     for surface in surfaces:
         shader = surface.node_tree.nodes.get('Principled BSDF')
-        rgb = (.47, .47, .47, 1)
+        value = finish['clay_shades'].get(surface, .35 if surface in greens else .47)
+        rgb = (value, value, value, 1)
         surface.diffuse_color = rgb
         shader.inputs['Base Color'].default_value = rgb
         shader.inputs['Metallic'].default_value = 0
-        shader.inputs['Roughness'].default_value = .72
-        shader.inputs['Emission Color'].default_value = (0,0,0,1)
+        shader.inputs['Roughness'].default_value = .78
         shader.inputs['Emission Strength'].default_value = 0
     bpy.context.view_layer.update()
     parts = [(obj, obj.matrix_world.copy()) for obj in model.objects if obj.get('art_module')]

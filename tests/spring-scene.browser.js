@@ -95,8 +95,11 @@ export async function checkSpringStage({ game, update, render, renderer, travell
     const look = point('ANCHOR_CAMERA_LOOK_AT');
     const bounds = new THREE.Box3().setFromObject(castle);
     const size = bounds.getSize(new THREE.Vector3());
-    assert(size.x >= 44 && size.x < 50 && size.y > 27 && size.z > 40 && camera.far >= 200,
-      '收窄后的翼展、纵向长度、模型高度和相机裁剪');
+    const hull = new THREE.Box3();
+    for (const part of castle.children) if (part.name !== 'OUTBOARD_WINGS') hull.expandByObject(part);
+    const hullSize = hull.getSize(new THREE.Vector3());
+    assert(size.x > 36 && size.x < 43 && size.y > 27 && hullSize.z > hullSize.x * 2 && camera.far >= 200,
+      '船身纵向应超过横宽两倍，翼展应保持在环绕镜头的工作范围内');
     const vertices = [];
     castle.traverse((mesh) => {
       if (!mesh.isMesh) return;
@@ -177,7 +180,7 @@ export async function checkSpringStage({ game, update, render, renderer, travell
       held('ArrowDown', 'keyup');
       frames(22);
       assert(actor.position.z > beforeBack + .8, '方向键应能移动');
-      const target = new THREE.Vector3(2.2, 0, actor.position.z - 2.4);
+      const target = new THREE.Vector3(1.2, 0, actor.position.z - 2.4);
       click(target);
       frames(105);
       assert(actor.position.distanceTo(target) < .05, '点击地面应在目标位置停下');
@@ -202,7 +205,7 @@ export async function checkSpringStage({ game, update, render, renderer, travell
     const page = object('botanical-page');
     assert(Math.abs(photo.scale.x / photo.scale.y - ratio) < 1e-6 && photo.material.map.image.width <= 1600, '照片应保留原图比例');
     const frameAnchor = point('ANCHOR_PHOTO_FRAME');
-    actor.position.set(frameAnchor.x, 0, frameAnchor.z + 1.85);
+    actor.position.set(frameAnchor.x, 0, frameAnchor.z + .84);
     frames(20);
     held('KeyE');
     assert(state() === 'PHOTO_VIEW', '从回忆相框附近应可打开照片');
@@ -216,7 +219,7 @@ export async function checkSpringStage({ game, update, render, renderer, travell
     click(photo.getWorldPosition(new THREE.Vector3()));
     assert(state() === 'FREE_EXPLORATION', '再次点击照片应返回广场');
     const messageAnchor = point('ANCHOR_MESSAGE_TAG');
-    actor.position.set(messageAnchor.x, 0, messageAnchor.z + 1.9);
+    actor.position.set(messageAnchor.x, 0, messageAnchor.z + .84);
     frames(54);
     held('KeyE');
     assert(state() === 'MESSAGE_READING', '从铭牌附近应可阅读长留言');
@@ -242,7 +245,7 @@ export async function checkSpringStage({ game, update, render, renderer, travell
 
     function use(anchor, dx, dz, trigger) {
       const near = point('ANCHOR_' + anchor);
-      actor.position.set(near.x + dx, anchor === 'TELESCOPE' ? .9 : 0, near.z + dz);
+      actor.position.set(near.x + dx, near.y - (anchor === 'TELESCOPE' ? .15 : 0), near.z + dz);
       frames(trigger ? 40 : 2);
       if (trigger) trigger(near);
       else held('KeyE');
@@ -253,7 +256,7 @@ export async function checkSpringStage({ game, update, render, renderer, travell
       frames(36);
       assert(state() === 'FREE_EXPLORATION', '离开互动应恢复行走');
     }
-    use('FOUNTAIN', -1.55, 0, mobile ? () => button('NEARBY').click()
+    use('FOUNTAIN', -.85, 0, mobile ? () => button('NEARBY').click()
       : (point) => click(point.add(new THREE.Vector3(0, .77, 0))));
     frames(36);
     const spray = object('spring-fountain-spray');
@@ -268,7 +271,7 @@ export async function checkSpringStage({ game, update, render, renderer, travell
     endInteraction();
     assert(!spray.parent.visible, '退出应停止喷水');
 
-    use('FLOWER_BED_01', 0, 1.15);
+    use('FLOWER_BED_01', 0, 1.35);
     frames(38);
     assert(object('spring-flower-petals').visible && dialog.querySelector('[data-prop-detail]').textContent.length > 8,
       '观察花坛时应出现花瓣和说明');

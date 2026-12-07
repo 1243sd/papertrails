@@ -1,26 +1,28 @@
 """Massing study for the layered spring steam castle, in Three.js meter coordinates."""
 import math
 from contextlib import contextmanager
+from pathlib import Path
+from runpy import run_path
 
 import bpy
 from mathutils import Matrix, Vector
 
 
 pivots = {}
-cream = material('Blockout ivory walls', (.91,.82,.68))
-stone_dark = material('Blockout dark foundation stone', (.57,.51,.43))
-ceramic = material('Blockout aged terracotta', (.68,.34,.25))
-tile_pink = material('Blockout rose terracotta', (.73,.42,.37))
-cedar = material('Blockout timber frame', (.48,.31,.22))
-bronze = material('Blockout riveted bronze', (.70,.51,.34), .52, .28)
-copper = material('Blockout weathered copper', (.72,.40,.29), .51, .28)
-oxidized = material('Blockout oxidized copper roof', (.34,.51,.45), .56, .28)
-iron = material('Blockout dark cast iron', (.32,.34,.33), .61, .31)
-fabric = material('Blockout cream sailcloth', (.95,.86,.71), .79)
-window = material('Blockout workshop window', (.45,.64,.67), .31, 0, .08)
-leaf = material('Blockout spring foliage', (.47,.59,.32))
-cherry = [material('Blockout blossom '+str(i), c) for i,c in enumerate(
-    [(.83,.48,.61),(.90,.58,.68),(.96,.70,.76)])]
+world_space_pivots = set()
+cream = material('Warm plaster over rubble', (.87,.76,.55))
+stone_dark = material('Weathered stone footing', (.53,.48,.34))
+ceramic = material('Kiln red clay roof', (.66,.28,.16))
+tile_pink = material('Oxide red clay roof', (.78,.38,.22))
+tile_edge = material('Deep terracotta laps', (.46,.19,.12))
+cedar = material('Smoked oak frame', (.30,.21,.13))
+bronze = material('Riveted brass and bronze', (.61,.49,.27), .59, .33)
+copper = material('Copper boiler skin', (.59,.34,.19), .66, .40)
+oxidized = material('Oxidized copper and shutters', (.31,.49,.41), .65, .31)
+iron = material('Dark blue-green cast iron', (.24,.30,.27), .73, .32)
+fabric = material('Weathered ochre sailcloth', (.59,.54,.29), .92)
+fabric_seam = material('Faded moss and hemp sail seams', (.44,.47,.29), .94)
+window = material('Workshop blue glass', (.24,.40,.42), .38, 0, .11)
 
 
 def discard(*prefixes):
@@ -34,15 +36,19 @@ discard('Main palace','Recessed entrance','Gate stone silhouette','Gate side lan
         'Rear gallery turret','West connecting arcade','East connecting arcade','Floating hull',
         'Conservatory massing','Conservatory rib','Canopy placeholder','Cherry trunk',
         'Hull upper belt','port sail silhouette','starboard sail silhouette','Energy core massing','Core top frame',
-        'Core lower frame','Engine pod','Engine bracket','Engine light')
+        'Core lower frame','Engine pod','Engine bracket','Engine light','Deck parapet')
 
 
 @contextmanager
-def module(name):
+def module(name, *, world_space=False, export_meters=False):
     before=set(model.objects)
     yield
     for obj in set(model.objects)-before:
         obj['art_module']=name
+        if world_space:
+            obj['art_world_space']=True
+        if export_meters:
+            obj['art_export_meters']=True
 
 
 def sweep(name, nodes, radii, surface, sides=8, loop=False):
@@ -103,6 +109,10 @@ def hip_roof(name,x,z,y,w,d,h,surface,ridge):
             a,b=row*n+i,row*n+(i+1)%n
             faces.append((a,b,b+n,a+n))
     geometry(name,points,faces,surface)
+    for lower, upper, offsets in [(1,2,(.35,.72)), (2,3,(.23,.48,.74))]:
+        for portion in offsets:
+            course = [Vector(points[lower*n+i]).lerp(Vector(points[upper*n+i]),portion) for i in range(n)]
+            sweep(name+' overlapping tile course',[(a,b+.017,c) for a,b,c in course],.021,tile_edge,6,True)
 
 
 def window_arch(name,x,z,low,w,h,side=1):
@@ -201,7 +211,6 @@ def flue(name,x,z,y,top,r):
 
 
 with module('CENTRAL_BOILER_HALL'):
-    # Main house and shared dome are back from the landing lawn. The dome is wider than it is tall.
     loft('Main hall load-bearing masonry',clipped_plan(0,-10.60,11.1,5.46,.59),
          [(1.025,-.046),(1.025,.52),(1,4.58),(.958,5.43)],cream,center=(0,-10.60))
     loft('Central entry projecting limestone frame',clipped_plan(0,-7.60,4.25,1.07,.20),
@@ -213,23 +222,10 @@ with module('CENTRAL_BOILER_HALL'):
         x=side*4.43
         loft('Buttress between central hall and shoulder',clipped_plan(x,-8.16,2.43,2.54,.36),
              [(.98,-.06),(1,.51),(.84,3.66),(.71,5.25)],stone_dark,center=(x,-8.16))
-    drum('Wide circular dome bearing drum',0,-10.46,4.59,
-         [(.93,8.29),(1,8.66),(1,10.47),(.964,10.61)],stone_dark,38)
-    drum('Low broad oxidized copper dome',0,-10.46,4.76,
-         [(1,10.50),(.975,11.26),(.91,12.22),(.81,13.10),(.62,14.06),(.37,14.79),(.07,15.08)],oxidized,40)
-    for y,r in [(9.04,4.60),(10.50,4.73),(11.18,4.68)]:
-        hoop('Dome bronze foundation ring',0,y,-10.46,r,r,.085,bronze,46)
-    for i in range(10):
-        a=i*math.tau/10
-        nodes=[(r*math.cos(a),y,-10.46+r*math.sin(a)) for (y,r) in [
-               (10.59,4.78),(11.27,4.66),(12.25,4.34),(13.12,3.87),(14.04,3.01),(14.80,1.79),(15.06,.43)]]
-        sweep('Dome primary copper rib',nodes,.071,bronze)
-    drum('Dome cap vent',0,-10.46,.49,[(1,15.08),(1,15.55),(.71,15.71)],bronze,20)
-    for i,x in enumerate((-2.55,0,2.55)):
-        z=-10.46+math.sqrt(4.37**2-x**2)
-        sweep('Dome framed porthole '+str(i),[(x+.43*math.cos(j*math.tau/26),11.43+.43*math.sin(j*math.tau/26),z+.13)
-              for j in range(26)],.077,bronze,8,True)
-        sweep('Dome porthole pane '+str(i),[(x,11.43,z+.115),(x,11.43,z+.063)],.375,window,22)
+    loft('Aft pressure chamber',ring(3.61,-11.62,2.42,1.33,26),
+         [(.64,7.34),(1,8.37),(1,10.76),(.82,12.1),(.42,12.69)],oxidized,center=(3.61,-11.62))
+    for y,factor in [(8.56,1.02),(10.42,1.02),(11.55,.92)]:
+        hoop('Aft chamber steel binding',3.61,y,-11.62,2.42*factor,1.33*factor,.074,bronze,32)
     window_arch('Central entry pressure door',0,-6.99,.39,3.52,4.20)
     sweep('Central entry turnwheel',[(.36*math.cos(j*math.tau/24),2.37+.36*math.sin(j*math.tau/24),-6.88)
           for j in range(24)],.039,bronze,7,True)
@@ -268,12 +264,18 @@ with module('WEST_AUXILIARY_BOILERS'):
           [(-20.13,9.94),(-18.42,10.57),(-16.88,9.36),(-17.31,6.79),
            (-19.36,5.60),(-20.71,7.22)],
           [(.56,-2.23),(.78,-1.13),(.97,-.22),(1,.61),(1,.95)],stone_dark,center=(-18.64,7.79))
-    house('Port side workshop on stepped terrace',-18.81,8.49,.86,3.18,3.04,2.37,ceramic,.77,yaw=-19)
+    house('Port side workshop on stepped terrace',-18.31,8.21,.86,3.18,3.04,2.37,ceramic,.77,yaw=-19)
+    house('Port pressure shed between the two decks',-12.55,5.85,1.08,3.11,2.37,2.17,tile_pink,.67,yaw=13)
+    terrace('Port pressure shed staggered support',-12.51,5.91,.99,3.65,2.76)
+    for x in (-13.54,-11.75):
+        sweep('Pressure shed cantilever',[(x,.89,6.59),(x+.31,-.48,5.91),(x+.52,-1.61,4.72)],.132,cedar,9)
     sweep('Port outer stepped catwalk beam',[(-20.33,.90,5.76),(-19.84,1.06,7.02),(-19.65,1.08,9.14),
           (-17.12,.13,11.35),(-14.28,-.24,12.58)],.16,cedar,9)
-    for x,y,z in [(-19.84,1.06,7.02),(-19.65,1.08,9.14),(-17.12,.13,11.35)]:
+    for x,y,z in [(-19.84,1.06,7.02),(-19.65,1.08,9.14)]:
         sweep('Port catwalk knee',[(x,y,z),(x+.88,-.22,z-.24),(x+1.48,-1.69,z-.67)],
               .113,iron,8)
+    sweep('Lower port catwalk knee outside the stairs',[(-17.12,.13,11.35),(-16.88,-.22,11.11),
+          (-16.74,-1.69,10.68)],.113,iron,8)
 
 
 with module('EAST_CONDENSER_HOUSE'):
@@ -293,12 +295,16 @@ with module('EAST_CONDENSER_HOUSE'):
     terrace('Starboard gallery rim',8.82,13.72,-1.00,4.69,2.06)
     for x in [6.54,9.28]:
         sweep('Starboard house bearing bracket',[(x,-1.14,14.30),(x,-2.75,11.09),(x,-2.9,10.52)],.146,cedar)
+    house('Starboard inboard furnace lodging',9.83,8.13,1.44,3.97,2.55,2.48,ceramic,.59,yaw=-12)
+    terrace('Inboard furnace lodging stone step',9.88,8.26,1.34,4.29,2.88)
+    for x in (8.52,10.91):
+        sweep('Furnace lodging load stay',[(x,1.14,8.76),(x-.28,-.17,8.04),(x-.47,-1.89,6.86)],.164,iron)
 
 
 with module('STACKS_AND_PRESSURE_VENTS'):
     for i,(label,x,z,low,top,r) in enumerate([
-        ('Central',-3.49,-10.85,9.32,17.03,.71),('West',-9.99,-7.54,4.72,15.35,.75),
-        ('East',5.24,-11.02,9.06,17.94,.74),('Northwest',-1.87,-12.87,12.79,16.71,.50),
+        ('Central',-5.82,-12.15,9.32,15.49,.52),('West',-11.79,-8.15,4.72,13.72,.62),
+        ('East',8.05,-10.77,6.05,17.94,.96),('Northwest',-.70,-12.90,8.14,15.30,.43),
         ('South service',9.29,-10.1,5.89,10.27,.39),
     ]):
         location=flue(label+' tall stack',x,z,low,top,r)
@@ -307,7 +313,7 @@ with module('STACKS_AND_PRESSURE_VENTS'):
 
 
 with module('EXPOSED_STEAM_GANTRIES'):
-    for i,(x1,x2,z,top,pier) in enumerate([(-13.0,-5.25,-8.19,4.80,-8.64),(4.35,12.17,-8.34,4.57,9.10)]):
+    for i,(x1,x2,z,top,pier) in enumerate([(-13.0,-5.25,-8.19,4.80,-8.64),(4.35,9.86,-8.34,4.57,9.10)]):
         block('Covered bridge deck '+str(i),(x1+x2)/2,z,x2-x1,.98,top-.17,top+.02,cedar)
         block('Bridge beam under deck '+str(i),(x1+x2)/2,z,x2-x1,.61,top-.48,top-.15,iron)
         for d in (-1,1):
@@ -342,84 +348,177 @@ def conservatory(name,cx,cz,y,rx,rz,h=1):
     drum(name+' roof collar',cx,cz,.21,[(1,y+4.60*h),(.73,y+4.75*h),(.065,y+4.94*h)],bronze,14)
 
 
-conservatory('Conservatory',13.9,-4.27,0,2.92,3.33,.76)
-conservatory('Outboard glazed salon',17.37,4.62,2.30,3.18,2.31,.87)
-terrace('Glazed salon harbor deck',17.37,4.62,2.26,6.42,4.81)
+conservatory('Conservatory',13.9,-3.25,.75,3.80,2.31,.76)
+conservatory('Outboard glazed salon',17.37,4.62,2.30,3.18,1.53,.87)
+terrace('Glazed salon harbor deck',17.37,4.62,2.26,6.42,3.48)
 for z in (3.37,5.85):
     sweep('Outboard glass room timber knee',[(18.33,-2.48,z),(19.35,-.57,z),(19.77,2.16,z)],.172,cedar)
 sweep('Covered link from greenhouse to salon',[(16.07,2.95,-2.52),(17.75,2.95,2.29)],.262,bronze,14)
 discard('Conservatory foundation')
 
 
-def tree(name,x,z,y,scale):
-    def at(dx,dy,dz):
-        return (x+dx*scale,y+dy*scale,z+dz*scale)
-    sweep(name+' spreading trunk',[at(0,0,0),at(.08,.92,.02),at(.19,1.78,-.05),at(.03,2.64,0)],
-          [.25*scale,.18*scale,.12*scale,.065*scale],cedar,10)
-    for i,(dx,dy,dz,w) in enumerate([
-        (-.96,2.84,.17,.77),(.95,3.02,.35,.85),(.1,3.53,-.58,.96),(.32,3.11,-.98,.74),
-        (-.55,3.11,.86,.73),(.76,2.84,-.61,.69),(-.61,3.47,-.28,.69),(.03,3.78,.29,.72),
-    ]):
-        sweep(name+' crown branch '+str(i),[at(.10,1.55+i%3*.21,0),at(dx*.56,dy-.49,dz*.42),at(dx,dy-.11,dz)],.077*scale,cedar,7)
-        xx,_,zz=at(dx,0,dz)
-        drum(name+' irregular blossom mass '+str(i),xx,zz,w*scale,
-             [(.40,y+(dy-.40)*scale),(.87,y+(dy-.24)*scale),(1,y+dy*scale),
-              (.82,y+(dy+.32)*scale),(.39,y+(dy+.52)*scale)],cherry[i%3],12)
+def girder(name, path, width, depth, surface):
+    """A box section follows a stepped load path, with vertical side plates."""
+    points = []
+    faces = [(3, 2, 1, 0)]
+    for i, (x, y, z) in enumerate(path):
+        xa, _, za = path[max(0, i-1)]
+        xb, _, zb = path[min(i+1, len(path)-1)]
+        length = math.hypot(xb-xa, zb-za)
+        dx, dz = (zb-za) * width/(2*length), (xa-xb) * width/(2*length)
+        points.extend([(x+dx, y-depth/2, z+dz), (x-dx, y-depth/2, z-dz),
+                       (x-dx, y+depth/2, z-dz), (x+dx, y+depth/2, z+dz)])
+        if i:
+            a, b = 4*(i-1), 4*i
+            faces.extend((a+k, a+(k+1)%4, b+(k+1)%4, b+k) for k in range(4))
+    faces.append(tuple(range(len(points)-4, len(points))))
+    geometry(name, points, faces, surface)
 
 
-with module('TERRACE_PLANTING'):
-    for i,(x,z,y,s) in enumerate([(-10.6,6.45,0,.86),(10.4,5.8,0,.80),(-9,-4.75,0,.94),(16.05,2.75,0,.68),
-                                  (12.62,-8.70,3.90,1.21),(-17.89,-7.30,2.47,1.04)]):
-        if y:
-            terrace('Upper cherry lookout '+str(i),x,z,y,3.5,2.68)
-            block('Upper cherry soil bed '+str(i),x,z,2.18,1.6,y-.01,y+.20,leaf)
-        tree('Terraced cherry '+str(i),x,z,y,s)
-        if i<4:
-            anchor('BLOSSOM_CANOPY_'+str(i),x,y+3.84*s,z)
+with module('UNDERCARRIAGE_STUDY', world_space=True):
+    # The longitudinal frame carries discrete landings and buildings at different elevations.
+    girder('Continuous keel spine', [(0,-1.65,-16.1),(0,-1.95,-13),(0,-2.30,-7),
+           (0,-2.53,0),(0,-3.15,6),(0,-2.78,11),(0,-1.94,16.7),(0,-1.96,20.7)], 1.21, .86, iron)
+    loft('Tapered central hull casing', [(-.52,19.8),(.52,19.8),(1.78,14.8),(2.35,9.9),
+         (3.18,3.5),(3.6,-3.7),(3.2,-10.3),(1.63,-15.88),(-1.63,-15.88),
+         (-3.2,-10.3),(-3.6,-3.7),(-3.18,3.5),(-2.35,9.9),(-1.78,14.8)],
+         [(.62,-3.78),(.89,-3.05),(1,-2.25),(.90,-1.59)], iron, center=(0,2.0))
+    ribs = [
+        (-13, -10.2, 9.8, -2.50, -1.56, -.79),
+        (-7, -12.7, 12.3, -2.36, -1.44, -.64),
+        (0, -11.7, 12.7, -2.64, -1.77, -.75),
+        (6, -9.8, 8.6, -3.02, -2.36, -.69),
+        (11, -10.3, 8.1, -2.82, -2.72, -.86),
+    ]
+    for station, left, right, keel, port, starboard in ribs:
+        girder(f'Transverse rib Z {station:+g}', [(left,-.52,station),(left*.72,port,station),
+               (0,keel,station),(right*.65,keel+.16,station),(right*.83,starboard,station),
+               (right,-.40,station)], .82, .63, iron)
+        block(f'Keel saddle Z {station:+g}', 0, station, 1.74, 1.28, keel-.42, keel+.39, bronze)
 
+    for label, path in [
+        ('Port lookout diagonal', [(-3.5,-2.55,0),(-6.1,-1.18,.10),(-9.4,.61,.23)]),
+        ('Port lookout rear diagonal', [(-6.2,-1.70,-6.8),(-8.28,-.79,-3.35),(-10.51,.59,-1.40)]),
+        ('Starboard garden diagonal', [(3.8,-2.33,0),(6.12,-1.07,.32),(10.5,.47,.67)]),
+        ('Starboard garden fine stay', [(3.95,-2.66,5.83),(7.55,-1.07,3.64),(10.55,.47,2.49)]),
+        ('Aft masonry port shoulder', [(-8.8,-1.34,-15.5),(-10.18,-1.10,-10.75),(-9.05,-.36,-6.71)]),
+        ('Aft masonry starboard shoulder', [(7.3,-1.43,-15.16),(9.50,-1.02,-10.90),(8.40,-.48,-6.76)]),
+    ]:
+        girder(label, path, .64, .58, cedar)
+    for side in (-1,1):
+        girder('Pocket court cradle', [(side*3.8,-1.46,-4.25),(side*4.12,-.59,-2.84),
+               (side*4.12,-.59,3.15),(side*3.26,-1.68,5.68)], .72, .58, stone_dark)
+    block('Aft inspection platform', 0, -16.78, 7.4, 1.62, -.48, -.09, cedar)
+    for x in (-2.68, 2.68):
+        girder('Aft inspection platform outrigger', [(x,-2.24,-12.85),(x,-1.08,-15.49),
+               (x,-.40,-17.56)], .40, .47, iron)
+    for side, prefix in [(-1,'Port'),(1,'Starboard')]:
+        girder(prefix+' nose masonry ledge', [(side*3.10,-1.68,12.60),(side*5.90,-1.46,14.28),
+               (side*7.6,-1.28,15.68),(side*9.86,-1.36,16.51)], .92, 1.15, stone_dark)
+        girder(prefix+' launch bridge support beam', [(side*2.4,-2.2,10.87),(side*1.52,-1.67,15.3),
+               (side*1.43,-1.43,19.4)], .46, .56, cedar)
+        arch_foot = .7665 + side*2.51
+        girder(prefix+' bow arch bearing frame', [(side*4.08,-2.49,10.96),(arch_foot+side*.67,-4.3,12.55),
+               (arch_foot,-5.98,13.17)], .67, .57, iron)
+        block(prefix+' bow arch masonry foot', arch_foot, 13.19, 1.43, 1.36, -6.30, -5.77, stone_dark)
+    for x in (-8.16, -6.45):
+        girder('Port hanging cottage twin cantilever', [(x,-2.56,10.93),(x-.23,-2.40,13.9),
+               (x-.24,-1.75,16.86),(x-.26,-1.71,18.18)], .48, .64, cedar)
+
+    for label, x, z, rx, rz, profile, flange, surface in [
+        ('Forward main boiler',0,5.2,3.4,4.5,
+         [(.26,-10.8),(.34,-10.42),(.38,-9.71),(.82,-8.62),(1,-6.44),(.94,-4.68),(.73,-3.87),(.71,-3.6)],
+         (.76,-3.78), copper),
+        ('Aft high boiler',-.8,-6.8,5.75,5.25,
+         [(.34,-7.2),(.60,-6.92),(.86,-5.96),(1,-3.54),(.98,-2.38),(.88,-1.72),(.81,-1.4)],
+         (.92,-1.96), oxidized),
+        ('Port auxiliary boiler',-7.8,6.8,2.60,3.10,
+         [(.28,-6.6),(.55,-6.35),(.81,-5.69),(1,-4.01),(.96,-2.73),(.83,-2.01),(.77,-1.7)],
+         (.89,-2.2), copper),
+    ]:
+        loft(label+' closed shell', ring(x,z,rx,rz,36), profile, surface, center=(x,z))
+        factor, height = flange
+        hoop(label+' upper flange', x, height, z, rx*factor, rz*factor, .15, bronze, 38)
+        factor, height = profile[3]
+        hoop(label+' lower seam', x, height, z, rx*factor, rz*factor, .073, bronze, 38)
+        for i in range(7):
+            angle = (i+.32)*math.tau/7
+            nodes = [(x+rx*(r+.013)*math.cos(angle),level,z+rz*(r+.013)*math.sin(angle))
+                     for r,level in profile[1:-1]]
+            sweep(label+' caulked plate joint '+str(i),nodes,.045,iron,7)
+            for r,level in profile[2:5]:
+                px,pz = x+rx*(r+.028)*math.cos(angle+.032),z+rz*(r+.028)*math.sin(angle+.032)
+                sweep(label+' plate stud',[(px,level-.041,pz),(px,level+.049,pz)],.07,bronze,8)
+
+    for side in (-1,1):
+        for z, root_z in [(2.38, .03), (7.91, 6.0)]:
+            girder('Main boiler suspension knee', [(side*3.9,-2.15,root_z),(side*3.0,-4.26,z),
+                   (side*2.08,-6.17,z+.25)], .51, .54, cedar)
+        for station in (-13,-7,0):
+            x = -.8 + side*(4.8 if station == -7 else 3.95)
+            z = max(-11.55, min(-2.45, station+.28))
+            girder('Aft shell hanger', [(x,-.58,station),(x-side*.41,-1.73,z),
+                   (x-side*.64,-3.44,z+math.copysign(.17,z-station))], .43, .49, iron)
+    for x in (-9.48,-6.17):
+        girder('Port auxiliary suspension saddle', [(x,-.79,4.89),(x,-2.39,6.35),
+               (x,-4.10,7.76),(x,-2.57,9.03),(x,-1.08,10.29)], .42, .48, iron)
+    girder('Port auxiliary split drive bearing beam', [(-9.0,-2.51,6),(-8.53,-3.32,8.62),
+           (-7.65,-4.07,10.14),(-5.23,-4.91,10.70),(-3.4,-2.83,11)], .72, .60, iron)
+    for x, y in [(-7.96,-4.20),(-5.14,-4.98)]:
+        block('Outboard drive fixed mounting plate', x, 10.68, .81, .35, y-.46, y+.45, bronze)
+    girder('Forward external drive return stay', [(-5.28,-4.88,10.58),(-4.52,-4.07,8.81),
+           (-3.07,-3.28,6.13)], .47, .43, cedar)
+    elbow('Port auxiliary discrete crossover', [(-3.19,-5.66,7.2),(-4.10,-5.84,8.63),
+          (-5.36,-5.43,8.62),(-6.30,-4.53,8.26)], .23)
+
+    # Deep return pipes and segmented cladding join the exposed boilers into the hull.
+    for i, offset in enumerate((0,.63,1.26)):
+        elbow('Port boiler return header '+str(i), [(-2.58,-8.70+offset,3.0),(-4.42,-8.14+offset,4.7),
+              (-5.29,-7.44+offset,6.55),(-5.19,-7.12+offset,8.17),(-6.01,-5.81+offset,8.98)], .23+.025*i)
+    for i, offset in enumerate((0,.71)):
+        elbow('Starboard rising condenser line '+str(i),[(2.88,-6.20+offset,5.41),(5.51,-5.92+offset,4.01),
+              (6.72,-4.93+offset,1.01),(6.26,-4.60+offset,-2.28),(5.12,-3.44+offset,-5.1)], .28)
+    for side, name, offset in [(-1,'Port',.88),(1,'Starboard',-.86)]:
+        x = side*6.18
+        z = -1.28+offset
+        loft(name+' interlocking service drum',ring(x,z,2.43,3.32,22),
+             [(.49,-5.65),(.86,-4.98),(1,-3.53),(.94,-2.34),(.71,-1.85)],
+             iron if side<0 else copper,center=(x,z))
+        for factor, height in [(.88,-5.02),(1.01,-3.49),(.96,-2.33)]:
+            hoop(name+' service drum seam',x,height,z,2.43*factor,3.32*factor,.088,bronze,27)
+
+    for sign, station in [(-1,3.57),(1,-1.05)]:
+        name = 'Port' if sign < 0 else 'Starboard'
+        block(name+' wing bearing backplate', sign*12.15, station, .49, 1.73, -2.98, -1.27, iron)
+        for offset in (-.55,.55):
+            girder(name+' wing root return to central rib', [(sign*9.75,-2.55,0),
+                   (sign*11.02,-3.20,station+offset*.7),(sign*12.31,-2.40,station+offset)], .32, .41, iron)
+        girder(name+' rotor fixed mount to aft rib', [(sign*10.8,-2.14,-7),(sign*11.72,-2.37,-7.73),
+               (sign*12.26,-2.37,-8.39)], .49, .48, cedar)
+    block('Raised conservatory mounting socket', 12.48, 5.69, 3.51, 3.46, -.51, -.072, stone_dark)
+    for z in (4.33, 5.69, 7.15):
+        girder('Conservatory radial seat beam', [(9.38,-2.23,6),(11.49,-1.8,z),
+               (13.72,-.46,z),(14.42,1.42,z),(14.66,2.07,z)], .35, .49, cedar)
+    for x in (8.42, 10.31):
+        block('Upper tree platform root socket', x, -10.52, .58, .84, -.73, -.07, iron)
+        girder('Upper tree platform root stay', [(x-.54,-1.67,-13),(x-.28,-1.21,-11.65),
+               (x,-.52,-10.52)], .50, .39, cedar)
+        girder('Upper tree platform diagonal bracket', [(x-.54,-.49,-12.87),(x-.26,1.65,-12.21),
+               (x,3.69,-11.45)], .34, .38, iron)
+
+    core_z = 5.15
+    pivots['CORE_GIMBAL'] = (0, -9.84, core_z)
+    world_space_pivots.add('CORE_GIMBAL')
+    hoop('Core fixed mounting ring', 0, -9.84, core_z, 2.80, 2.80, .13, iron, 48)
+    gimbal = hoop('Core independent rotating ring', 0, -9.84, core_z, 2.39, 2.39, .13, bronze, 48)
+    gimbal['art_motion'] = 'CORE_GIMBAL'
+    drum('Core center body', 0, core_z, 1.13, [(.10,-11.34),(.74,-11.12),(1,-10.79),(.46,-10.51)], blue, 16)
+    for angle in (math.pi/3, math.pi, 5*math.pi/3):
+        dx, dz = math.cos(angle), math.sin(angle)
+        girder('Core fixed ring support', [(dx*2.80,-9.84,core_z+dz*2.80),
+               (dx*2.70,-9.14,core_z+dz*2.70),(dx*2.18,-8.19,core_z+dz*2.18)], .27, .37, iron)
 
 with module('UNDERCARRIAGE_STUDY'):
-    # Taper the solid ring under the deck and hang the heavy volumes from its structural ribs.
-    loft('Floating perimeter shallow structure',deck,
-         [(.789,-2.47),(.886,-1.49),(.982,-.77),(1,-.17)],stone_dark)
-    loft('Main keel spine',ring(0,1.21,13.83,8.25,24),
-         [(.45,-7.06),(.68,-6.33),(.92,-4.87),(1,-3.05),(.94,-2.24)],iron,center=(0,1.21))
-    for i,(x,z) in enumerate(deck):
-        sweep('Rib from parapet to keel '+str(i),[(x*.981,-.69,z*.981),(x*.924,-1.21,z*.924),
-              (x*.819,-3.82,z*.819),(x*.686,-5.36,z*.686),(x*.495,-6.22,z*.495)],.15,cedar,10)
-    for i in range(len(deck)):
-        x,z=deck[i]
-        a,b=deck[(i+1)%len(deck)]
-        for f in (.17,.52,.83):
-            px,pz=x+(a-x)*f,z+(b-z)*f
-            sweep('Deck overhang angle stay',[(px*1.003,-.31,pz*1.003),(px*.948,-1.34,pz*.948),
-                  (px*.895,-2.41,pz*.895)],.105,bronze,8)
-    for scale,y in [(.994,-.64),(.914,-1.38)]:
-        sweep('Deck and join copper hoop',[(x*scale,y,z*scale) for x,z in deck],.097,bronze,8,True)
-
-    # The copper main vessel projects below the stone shoulders. Side pressure vessels flank it.
-    for i,(x,z,rx,rz,h,foot,surface) in enumerate([
-        (0,4.19,4.55,4.15,-4.08,-10.76,copper),
-        (-8.33,4.64,3.44,3.51,-3.90,-8.61,oxidized),
-        (8.67,-2.36,3.26,3.81,-3.55,-8.19,copper),
-        (-7.59,-5.71,3.15,3.79,-3.61,-7.52,stone_dark),
-    ]):
-        gap=h-foot
-        outline=ring(x,z,rx,rz,28)
-        loft('Hanging vessel shell '+str(i),outline,[(.27,foot),(.65,foot+gap*.10),(.88,foot+gap*.29),
-           (1,foot+gap*.62),(.93,h-.22),(.82,h)],surface,center=(x,z))
-        for r,y in [(1.014,foot+gap*.64),(.73,foot+gap*.159)]:
-            hoop('Vessel collar '+str(i),x,y,z,rx*r,rz*r,.111,bronze,34)
-        for j in range(6):
-            a=math.tau*j/6
-            coords=[(x+rx*r*math.cos(a),y,z+rz*r*math.sin(a)) for r,y in [
-                (.60,h+.95),(.94,h-.25),(1.01,foot+gap*.64),(.92,foot+gap*.322),(.66,foot+gap*.127)
-            ]]
-            sweep('Vessel suspender '+str(i),coords,.103,iron,9)
-    pivots['CORE_GIMBAL']=(0,-9.84,4.19)
-    gimbal=hoop('Keel core outer rotating ring',0,-9.84,4.19,2.91,2.60,.13,bronze,42)
-    gimbal['art_motion']='CORE_GIMBAL'
-    drum('Core bottom glass plug',0,4.19,1.34,[(.10,-11.34),(.78,-10.98),(1,-10.43),(.74,-10.23)],blue,12)
     for sign,side in [(-1,'port'),(1,'starboard')]:
         pivot='ROTOR_'+side.upper()
         station=-6.82
@@ -632,18 +731,19 @@ def fan_sail(name,sign,root,ribs,camber,node):
         radius=.073 if i in (0,cols-1) else .056
         origin=(x+sign*.06,y+.012*(i/across-1),z-.03)
         sweep(name+' swept spar '+str(i//across),[origin,*rib],radius,bronze,9)['art_motion']=node
-    sweep(name+' laced trailing seam',points[-cols:],.032,cedar,8)['art_motion']=node
+    sweep(name+' laced trailing seam',points[-cols:],.045,fabric_seam,8)['art_motion']=node
     for row in (3,6):
         section=points[row*cols:(row+1)*cols]
         sweep(name+' batten '+str(row),[(a,b,c-.075) for a,b,c in section],.034,cedar,8)['art_motion']=node
 
 
-with module('OUTBOARD_WINGS'):
+with module('OUTBOARD_WINGS', world_space=True):
     for sign,side,station in [(-1,'PORT',2.90),(1,'STARBOARD',-.85)]:
         x,y,z=hull_layout(sign*19.84,-1.97,station)
         root=(x,y,z)
         node='WING_'+side
         pivots[node]=root
+        world_space_pivots.add(node)
         sweep(side+' wing root bearing',[(x-sign*2.67,y-.44,z),(x-sign*.18,y,z)],.33,iron,18)
         sweep(side+' inboard flange',[(x-sign*1.59,y-.26,z),(x-sign*1.43,y-.24,z)],.49,bronze,20)
         sweep(side+' outboard bearing housing',[(x,y,z-.44),(x,y,z+.44)],.47,bronze,24)
@@ -680,3 +780,37 @@ with module('HIGH_MILL_MEZZANINE'):
         profile=[point(.36,-.09),point(2.34,-.34),point(2.23,.43),point(.54,.21)]
         geometry('Windmill linen vane '+str(i),profile,[(0,1,2,3)],fabric)['art_motion']='HIGH_WINDMILL'
         sweep('Windmill leading sail spar '+str(i),profile[:2],.051,bronze)['art_motion']='HIGH_WINDMILL'
+
+
+with module('CROWN_SIGNALS', export_meters=True):
+    bunting = [ceramic, fabric, window, cream, tile_pink]
+    line = [(4.13,17.05,-16.26),(4.96,16.05,-15.42),(5.57,14.94,-14.12),
+            (6.01,13.95,-12.82),(6.72,12.15,-11.15),(7.22,10.81,-10.0)]
+    sweep('Upper lookout signal line',line,.021,cedar,7)
+    for i,(a,b) in enumerate(zip(line,line[1:])):
+        a,b = Vector(a),Vector(b)
+        start,end = a.lerp(b,.23),a.lerp(b,.76)
+        outer = Vector((.70,-.11,.15))
+        points = [tuple(p) for p in (start,end,end+outer*.73,(start+end)*.5+outer+Vector((0,.07,0)),start+outer*.82)]
+        n = len(points)
+        geometry('Tapered signal pennant '+str(i),points+[(x,y,z+.018) for x,y,z in points],
+                 [tuple(range(n)),tuple(reversed(range(n,2*n))),
+                  *((j,(j+1)%n,(j+1)%n+n,j+n) for j in range(n))],bunting[i])
+
+
+planting = run_path(str(Path(__file__).with_name('castle_terrace_planting.py')), init_globals={
+    name: globals()[name] for name in (
+        'module', 'geometry', 'loft', 'block', 'drum', 'ring', 'material', 'sweep', 'hoop', 'girder',
+        'anchor', 'hull_layout', 'COURT_PLANTERS', 'LEFT_TREE_POD', 'CROWN_TREE_POD', 'FLOWER_BED', 'FLOWER_BED_SIZE',
+        'limestone', 'cedar', 'iron', 'bronze', 'stone_dark',
+    )
+})
+crown = run_path(str(Path(__file__).with_name('castle_crown_furnace.py')), init_globals={
+    name: globals()[name] for name in ('module', 'geometry', 'block', 'material', 'girder', 'sweep',
+                                      'iron', 'bronze', 'limestone', 'loft', 'drum', 'ring', 'oxidized')
+})
+joinery = run_path(str(Path(__file__).with_name('castle_joinery.py')), init_globals={
+    name: globals()[name] for name in ('module', 'geometry', 'block', 'material', 'girder', 'sweep',
+                                      'iron', 'cedar', 'loft', 'CROWN_TREE_POD')
+})
+clay_shades = {**planting['shades'], **crown['shades'], **joinery['shades']}
