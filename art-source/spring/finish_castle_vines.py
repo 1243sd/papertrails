@@ -69,14 +69,14 @@ class VinePath:
         return a.lerp(b,weight),(b-a).normalized(),radius
 
 
-def motion_obstacles(model):
+def motion_obstacles(model, wing_angles=(-.16,-.08,0,.08,.16)):
     pieces = []
     for pivot in model.all_objects:
         name = pivot.name.removeprefix('EditPivot_')
         if not pivot.name.startswith('EditPivot_'):
             continue
         if name.startswith('WING_'):
-            axis,angles = 'Y',(-.16,-.08,0,.08,.16)
+            axis,angles = 'Y',wing_angles
         elif name in ('HIGH_WINDMILL','CORE_GIMBAL') or name.startswith(('ROTOR_','GEAR_')):
             # Game glTF Z maps to Blender Y, and glTF Y maps to Blender Z.
             axis = 'X' if name.startswith('ROTOR_') else ('Z' if name=='CORE_GIMBAL' else 'Y')

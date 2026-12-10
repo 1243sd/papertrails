@@ -151,22 +151,27 @@ class IvyLibrary:
 
     def plant(self, collection, detail, instances):
         name = 'Ivy leaf instances | '+collection.name.partition(' ')[0]
-        mesh = bpy.data.meshes.new(name+' points')
-        mesh.from_pydata([leaf.position for leaf in instances],[],[])
-        variant = mesh.attributes.new('ivy_variant','INT','POINT')
-        variant.data.foreach_set('value',[leaf.variant for leaf in instances])
-        rotation = mesh.attributes.new('ivy_rotation','FLOAT_VECTOR','POINT')
-        rotation.data.foreach_set('vector',[v for leaf in instances for v in leaf.rotation.to_euler()])
-        scale = mesh.attributes.new('ivy_scale','FLOAT_VECTOR','POINT')
-        scale.data.foreach_set('vector',[leaf.size for leaf in instances for _ in range(3)])
-        obj = bpy.data.objects.new(name,mesh)
-        collection.objects.link(obj)
+        obj = plant_instances(collection,name,instances,self.groups[detail])
         obj['structure'] = 'ivy foliage'
         obj['leaf_count'] = len(instances)
         obj['leaf_variants'] = len(PROFILES)
         obj['detail'] = detail
-        obj.modifiers.new('Linked ivy leaf meshes','NODES').node_group = self.groups[detail]
         return obj
+
+
+def plant_instances(collection,name,instances,graph):
+    mesh = bpy.data.meshes.new(name+' points')
+    mesh.from_pydata([plant.position for plant in instances],[],[])
+    variant = mesh.attributes.new('ivy_variant','INT','POINT')
+    variant.data.foreach_set('value',[plant.variant for plant in instances])
+    rotation = mesh.attributes.new('ivy_rotation','FLOAT_VECTOR','POINT')
+    rotation.data.foreach_set('vector',[v for plant in instances for v in plant.rotation.to_euler()])
+    scale = mesh.attributes.new('ivy_scale','FLOAT_VECTOR','POINT')
+    scale.data.foreach_set('vector',[plant.size for plant in instances for _ in range(3)])
+    obj = bpy.data.objects.new(name,mesh)
+    collection.objects.link(obj)
+    obj.modifiers.new('Linked plant meshes','NODES').node_group = graph
+    return obj
 
 
 def instance_graph(library):

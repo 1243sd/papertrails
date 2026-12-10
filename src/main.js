@@ -234,6 +234,7 @@ async function boot() {
   if (world.faceCamera) world.faceCamera();
   if (life) life.update(0, traveller.position, follow.camera);
   lights.update(0, traveller, follow.camera);
+  if (params.get('springJaw') === '1') game.spring?.open();
   render(0);
   loop.start();
   game.summer?.preload();

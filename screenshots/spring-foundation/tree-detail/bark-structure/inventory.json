@@ -1,0 +1,219 @@
+[
+  {
+    "tree": "Upper starboard cherry",
+    "object_count": 37,
+    "trunk_object": "Upper starboard cherry trunk",
+    "position": [
+      0.0,
+      -27.0,
+      1.0
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        6.454391002655029,
+        -14.477182388305664,
+        5.038935661315918
+      ],
+      [
+        7.867707252502441,
+        -12.83416748046875,
+        10.454745292663574
+      ]
+    ],
+    "crown_width": [
+      3.086383819580078,
+      3.5334091186523438
+    ],
+    "trunk_height": 5.415809631347656,
+    "authored_mesh_triangles": 20396,
+    "foliage_instances": 0,
+    "materials": [
+      "Gray wood structure study"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "Midship port cherry",
+    "object_count": 31,
+    "trunk_object": "Midship port cherry trunk",
+    "position": [
+      2.530630111694336,
+      11.1563720703125,
+      7.902894020080566
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        -6.5326738357543945,
+        7.249664306640625,
+        8.97230339050293
+      ],
+      [
+        -4.040668964385986,
+        8.196734428405762,
+        12.151252746582031
+      ]
+    ],
+    "crown_width": [
+      4.479517936706543,
+      2.9535388946533203
+    ],
+    "trunk_height": 3.1789493560791016,
+    "authored_mesh_triangles": 16660,
+    "foliage_instances": 0,
+    "materials": [
+      "Gray wood structure study"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "Low port cottage cherry",
+    "object_count": 22,
+    "trunk_object": "Low port cottage cherry trunk",
+    "position": [
+      2.5309958457946777,
+      31.458425521850586,
+      8.980387687683105
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        -4.624961853027344,
+        14.473527908325195,
+        8.975653648376465
+      ],
+      [
+        -4.1680827140808105,
+        15.022584915161133,
+        11.233830451965332
+      ]
+    ],
+    "crown_width": [
+      1.8716707229614258,
+      1.5935630798339844
+    ],
+    "trunk_height": 2.258176803588867,
+    "authored_mesh_triangles": 14540,
+    "foliage_instances": 0,
+    "materials": [
+      "Gray wood structure study"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "Large crown wall cherry",
+    "object_count": 60,
+    "trunk_object": "Large crown wall cherry trunk",
+    "position": [
+      0.0,
+      -27.0,
+      1.0
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        3.028157949447632,
+        -17.22574234008789,
+        9.388504981994629
+      ],
+      [
+        4.945336818695068,
+        -15.981510162353516,
+        14.580801010131836
+      ]
+    ],
+    "crown_width": [
+      5.9065728187561035,
+      3.821687698364258
+    ],
+    "trunk_height": 5.192296028137207,
+    "authored_mesh_triangles": 27644,
+    "foliage_instances": 0,
+    "materials": [
+      "Gray wood structure study"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "REAR_DECK_CHERRY",
+    "object_count": 82,
+    "trunk_object": "Main cherry trunk through the deck",
+    "position": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        -1.6080396175384521,
+        9.840062141418457,
+        -2.7527122497558594
+      ],
+      [
+        1.659875512123108,
+        15.791566848754883,
+        16.277469635009766
+      ]
+    ],
+    "crown_width": [
+      13.153217315673828,
+      12.012519836425781
+    ],
+    "trunk_height": 19.030181884765625,
+    "authored_mesh_triangles": 49156,
+    "foliage_instances": 0,
+    "materials": [
+      "Cherry branch gray",
+      "Gray wood structure study",
+      "Root bed gray"
+    ],
+    "animated_objects": []
+  }
+]

@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const base = import.meta.env.BASE_URL + 'models/spring/spring-sky-castle';
+const base = import.meta.env.BASE_URL + 'models/spring/spring-sky-castle-';
 const sites = [
   'ENTRY_START', 'LANDING_POINT', 'PLAZA_CENTER', 'PHOTO_FRAME', 'MESSAGE_TAG',
   'FOUNTAIN', 'BENCH_01', 'BENCH_02', 'FLOWER_BED_01', 'GREENHOUSE_ENTRY',
@@ -21,10 +21,11 @@ export function disposeSpringModel(model) {
   for (const resource of resources) resource.dispose();
 }
 
-export async function loadSpringCastle(signal) {
+export async function loadSpringCastle(signal, jawPreview = false) {
+  const asset = base + (jawPreview ? 'mechanical-jaw' : 'stacked-tree-detail');
   const [model, navigation] = await Promise.allSettled([
-    new GLTFLoader().loadAsync(base + '-terraced-blockout.glb'),
-    fetch(base + '-walk.json', { signal }).then((response) => {
+    new GLTFLoader().loadAsync(asset + '.glb'),
+    fetch(asset + '.json', { signal }).then((response) => {
       if (!response.ok) throw new Error('春季导航加载失败（HTTP ' + response.status + '）');
       return response.json();
     }),

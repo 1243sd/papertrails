@@ -1,0 +1,221 @@
+[
+  {
+    "tree": "Upper starboard cherry",
+    "object_count": 37,
+    "trunk_object": "Upper starboard cherry trunk",
+    "position": [
+      0.0,
+      -27.0,
+      1.0
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        6.493171691894531,
+        -14.474140167236328,
+        5.027027606964111
+      ],
+      [
+        7.858656406402588,
+        -12.860797882080078,
+        10.455388069152832
+      ]
+    ],
+    "crown_width": [
+      3.0860586166381836,
+      3.5311994552612305
+    ],
+    "trunk_height": 5.428360462188721,
+    "triangles": 5964,
+    "materials": [
+      "Cherry bark | UV mapped neutral gray"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "Midship port cherry",
+    "object_count": 32,
+    "trunk_object": "Midship port cherry trunk",
+    "position": [
+      2.530630111694336,
+      11.1563720703125,
+      7.902894020080566
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        -6.53558349609375,
+        7.260610103607178,
+        8.97879695892334
+      ],
+      [
+        -4.0593061447143555,
+        8.163914680480957,
+        12.148667335510254
+      ]
+    ],
+    "crown_width": [
+      4.478276252746582,
+      2.9538660049438477
+    ],
+    "trunk_height": 3.169870376586914,
+    "triangles": 5112,
+    "materials": [
+      "Cherry bark | UV mapped neutral gray",
+      "Cherry lifted bark flakes | gray"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "Low port cottage cherry",
+    "object_count": 24,
+    "trunk_object": "Low port cottage cherry trunk",
+    "position": [
+      2.5309958457946777,
+      31.458425521850586,
+      8.980387687683105
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        -4.611232757568359,
+        14.465986251831055,
+        8.968531608581543
+      ],
+      [
+        -4.1783366203308105,
+        14.998590469360352,
+        11.232874870300293
+      ]
+    ],
+    "crown_width": [
+      1.874180793762207,
+      1.588592529296875
+    ],
+    "trunk_height": 2.26434326171875,
+    "triangles": 3536,
+    "materials": [
+      "Cherry bark | UV mapped neutral gray",
+      "Cherry lifted bark flakes | gray.001",
+      "Cherry root and fork moss | gray"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "Large crown wall cherry",
+    "object_count": 62,
+    "trunk_object": "Large crown wall cherry trunk",
+    "position": [
+      0.0,
+      -27.0,
+      1.0
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        3.034125566482544,
+        -17.235788345336914,
+        9.394320487976074
+      ],
+      [
+        4.902717590332031,
+        -16.045917510986328,
+        14.579507827758789
+      ]
+    ],
+    "crown_width": [
+      5.907611191272736,
+      3.8214120864868164
+    ],
+    "trunk_height": 5.185187339782715,
+    "triangles": 9762,
+    "materials": [
+      "Cherry bark | UV mapped neutral gray",
+      "Cherry lifted bark flakes | gray.002",
+      "Cherry root and fork moss | gray.001"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "REAR_DECK_CHERRY",
+    "object_count": 84,
+    "trunk_object": "Main cherry trunk through the deck",
+    "position": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        -1.4840530157089233,
+        9.697622299194336,
+        -2.567441701889038
+      ],
+      [
+        1.1946730613708496,
+        15.326666831970215,
+        16.293479919433594
+      ]
+    ],
+    "crown_width": [
+      13.154732704162598,
+      12.016407012939453
+    ],
+    "trunk_height": 18.860921621322632,
+    "triangles": 21136,
+    "materials": [
+      "Cherry bark | UV mapped neutral gray",
+      "Cherry branch gray",
+      "Cherry lifted bark flakes | gray.003",
+      "Cherry root and fork moss | gray.002",
+      "Root bed gray"
+    ],
+    "animated_objects": []
+  }
+]

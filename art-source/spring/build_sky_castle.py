@@ -685,16 +685,28 @@ if terraced:
             obj.parent = pivot
             obj.matrix_world = world
 bpy.context.view_layer.update()
+if terraced:
+    sys.dont_write_bytecode = True
+    sys.path.insert(0,str(SOURCE))
+    from add_castle_moss import build_moss
+    build_moss(model,detailed=False)
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE / (asset_name + '.blend')), compress=True)
 
 # Keep the editable parts in the Blend file and batch the static surfaces for the browser.
 batches = collection('GLTF_BATCHES')
 groups = {}
+house_moss_surface = None
 for obj in model.all_objects:
     if obj.type != 'MESH':
         continue
-    key = (obj.data.materials[0], obj.get('art_motion'), obj.get('art_module'))
+    surface = obj.data.materials[0]
+    if obj.get('moss_vertex_bake'):
+        if house_moss_surface is None:
+            from castle_house_moss import export_material
+            house_moss_surface = export_material()
+        surface = house_moss_surface
+    key = (surface, obj.get('art_motion'), obj.get('art_module'), obj.get('art_parent'))
     groups.setdefault(key, []).append(obj)
 
 
@@ -710,8 +722,9 @@ def batch_parent(name, module=None):
     return node
 
 
-for (surface, name, module), pieces in groups.items():
+for (surface, name, module, parent), pieces in groups.items():
     points, faces, smooth = [], [], []
+    colors = []
     pivot = pivots.get(name, (0, 0, 0))
     for obj in pieces:
         offset = len(points)
@@ -720,11 +733,19 @@ for (surface, name, module), pieces in groups.items():
             points.append((p.x - pivot[0], p.z - pivot[1], -p.y - pivot[2]))
         faces.extend(tuple(offset + i for i in poly.vertices) for poly in obj.data.polygons)
         smooth.extend(poly.use_smooth for poly in obj.data.polygons)
+        if surface == house_moss_surface:
+            colors.extend(tuple(obj.data.materials[poly.material_index].diffuse_color)
+                          for poly in obj.data.polygons)
     batch = geometry(((name or module) + ' ' if name or module else '') + surface.name, points, faces, surface, batches)
     batch.location = xyz(*pivot)
     if name or module:
-        batch.parent = batch_parent(name or module, module if name else None)
+        batch.parent = batch_parent(name or module, module if name else parent)
         batch.location = (0, 0, 0)
+    if colors:
+        attr = batch.data.color_attributes.new(name='MossTint',type='FLOAT_COLOR',domain='CORNER')
+        for face,color in zip(batch.data.polygons,colors,strict=True):
+            for i in face.loop_indices:
+                attr.data[i].color = color
     if not blockout_only:
         for poly, use_smooth in zip(batch.data.polygons, smooth):
             poly.use_smooth = use_smooth

@@ -182,7 +182,7 @@ try {
       window.__frameReady = resolve;
       window.__saveFrame(JSON.stringify(payload));
     });
-    await checkSpringStage(window.__papertrailsTest, browser, ${mobile});
+    return checkSpringStage(window.__papertrailsTest, browser, ${mobile}, ${process.env.PAPERTRAILS_COMPARE_CASTLE === '1'});
   })()`;
   const autumnExpression = (memories, mobile = false) => `(async () => {
     const { ${memories ? 'checkAutumnMemories' : 'checkAutumnStage'}: check } =
@@ -194,8 +194,9 @@ try {
     await check(window.__papertrailsTest, capture, ${mobile});
   })()`;
   const autumnOnly = ['autumn-scene', 'autumn-memories'].includes(process.argv[2]);
+  const springJawOnly = process.argv[2] === 'spring-jaw';
 
-  if (!autumnOnly && !['game', 'winter-scene', 'spring-scene'].includes(process.argv[2])) {
+  if (!springJawOnly && !autumnOnly && !['game', 'winter-scene', 'spring-scene'].includes(process.argv[2])) {
     await load(origin + '/__checks');
     for (const id of ['companions', 'treasure-sites', 'treasure-progress', 'treasure-pack', 'treasure-ui']) {
       if (process.argv[2] && process.argv[2] !== id) continue;
@@ -203,8 +204,8 @@ try {
       console.log(id + ':', typeof result === 'string' ? result : '通过');
     }
   }
-  if (autumnOnly || !process.argv[2] || ['game', 'winter-scene', 'spring-scene'].includes(process.argv[2])) {
-    const url = origin + '/?seed=7&quality=low&mute=1&hint=0';
+  if (springJawOnly || autumnOnly || !process.argv[2] || ['game', 'winter-scene', 'spring-scene'].includes(process.argv[2])) {
+    const url = origin + '/?seed=7&quality=low&mute=1&hint=0' + (springJawOnly ? '&springJaw=1' : '');
     for (const reloaded of [false, true]) {
       await load(url);
       let ready = false;
@@ -215,6 +216,20 @@ try {
         await wait(125);
       }
       assert(ready, 'Game did not finish booting');
+      if (springJawOnly) {
+        await command('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+        await evaluate('new Promise(requestAnimationFrame)');
+        const record = process.env.PAPERTRAILS_RECORD_SPRING_JAW === '1';
+        if (record) assert(artifacts, 'Set PAPERTRAILS_TEST_ARTIFACTS to record the jaw preview');
+        const video = await evaluate(`(async () => {
+          const { checkSpringJaw } = await import('/tests/spring-jaw.browser.js');
+          const capture = (name) => new Promise((resolve) => { window.__frameReady = resolve; window.__saveFrame(name); });
+          return checkSpringJaw(window.__papertrailsTest, capture, ${record});
+        })()`, 240_000);
+        if (record) await fs.writeFile(path.join(artifacts, 'spring-jaw-bites.webm'), Buffer.from(video, 'base64'));
+        console.log('spring-jaw: boarded, preview controls, ten bites and transform reset passed');
+        break;
+      }
       if (!reloaded && !autumnOnly && !['game', 'spring-scene'].includes(process.argv[2])) {
         await command('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
         await evaluate('new Promise(requestAnimationFrame)');
@@ -231,12 +246,13 @@ try {
       if (!reloaded && !autumnOnly && process.argv[2] !== 'game') {
         await command('Emulation.setDeviceMetricsOverride', { width: 1920, height: 911, deviceScaleFactor: 1, mobile: false });
         await evaluate('new Promise(requestAnimationFrame)');
-        await evaluate(springExpression(false));
+        const castleComparison = await evaluate(springExpression(false), 240_000);
+        if (castleComparison) console.log('Spring castle render stats', JSON.stringify(castleComparison));
         await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
         await command('Emulation.setTouchEmulationEnabled', { enabled: true });
         await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
         await evaluate('new Promise(requestAnimationFrame)');
-        await evaluate(springExpression(true));
+        await evaluate(springExpression(true), 240_000);
         await command('Emulation.setTouchEmulationEnabled', { enabled: false });
         await command('Emulation.setEmulatedMedia', { features: [] });
         await command('Emulation.setDeviceMetricsOverride', { width: 960, height: 610, deviceScaleFactor: 1, mobile: false });

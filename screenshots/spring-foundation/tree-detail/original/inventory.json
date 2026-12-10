@@ -1,0 +1,229 @@
+[
+  {
+    "tree": "Upper starboard cherry",
+    "object_count": 69,
+    "trunk_object": "Upper starboard cherry trunk",
+    "position": [
+      0.0,
+      -27.0,
+      1.0
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        6.495598316192627,
+        -14.424901962280273,
+        5.100350856781006
+      ],
+      [
+        7.832929611206055,
+        -12.910523414611816,
+        10.45540714263916
+      ]
+    ],
+    "crown_width": [
+      3.800536632537842,
+      4.121177673339844
+    ],
+    "trunk_height": 5.355056285858154,
+    "triangles": 5280,
+    "materials": [
+      "Planting blossom 0",
+      "Planting blossom 1",
+      "Planting blossom 2",
+      "Smoked oak frame"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "Midship port cherry",
+    "object_count": 57,
+    "trunk_object": "Midship port cherry trunk",
+    "position": [
+      2.530630111694336,
+      11.1563720703125,
+      7.902894020080566
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        -6.534297943115234,
+        7.262446403503418,
+        9.0
+      ],
+      [
+        -4.065702438354492,
+        8.137553215026855,
+        12.149698257446289
+      ]
+    ],
+    "crown_width": [
+      5.055294513702393,
+      3.624878406524658
+    ],
+    "trunk_height": 3.149698257446289,
+    "triangles": 4308,
+    "materials": [
+      "Planting blossom 0",
+      "Planting blossom 1",
+      "Planting blossom 2",
+      "Smoked oak frame"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "Low port cottage cherry",
+    "object_count": 40,
+    "trunk_object": "Low port cottage cherry trunk",
+    "position": [
+      2.5309958457946777,
+      31.458425521850586,
+      8.980387687683105
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        -4.614686965942383,
+        14.495630264282227,
+        9.0
+      ],
+      [
+        -4.185314178466797,
+        15.00436782836914,
+        11.237225532531738
+      ]
+    ],
+    "crown_width": [
+      2.3335719108581543,
+      1.7970542907714844
+    ],
+    "trunk_height": 2.2372255325317383,
+    "triangles": 3056,
+    "materials": [
+      "Planting blossom 0",
+      "Planting blossom 1",
+      "Planting blossom 2",
+      "Smoked oak frame"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "Large crown wall cherry",
+    "object_count": 114,
+    "trunk_object": "Large crown wall cherry trunk",
+    "position": [
+      0.0,
+      -27.0,
+      1.0
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        3.0326640605926514,
+        -17.194774627685547,
+        9.382874488830566
+      ],
+      [
+        4.8693084716796875,
+        -16.032169342041016,
+        14.57652473449707
+      ]
+    ],
+    "crown_width": [
+      6.969100445508957,
+      4.519493103027344
+    ],
+    "trunk_height": 5.193650245666504,
+    "triangles": 8652,
+    "materials": [
+      "Planting blossom 0",
+      "Planting blossom 1",
+      "Planting blossom 2",
+      "Smoked oak frame"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "REAR_DECK_CHERRY",
+    "object_count": 376,
+    "trunk_object": "Main cherry trunk through the deck",
+    "position": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        -1.4674931764602661,
+        9.943150520324707,
+        -2.5099945068359375
+      ],
+      [
+        1.3473665714263916,
+        15.448076248168945,
+        16.263179779052734
+      ]
+    ],
+    "crown_width": [
+      15.58589792251587,
+      15.260441303253174
+    ],
+    "trunk_height": 18.773174285888672,
+    "triangles": 37816,
+    "materials": [
+      "Cherry branch gray",
+      "Cherry trunk gray",
+      "Planting blossom 0",
+      "Planting blossom 1",
+      "Planting blossom 2",
+      "Root bed gray"
+    ],
+    "animated_objects": []
+  }
+]

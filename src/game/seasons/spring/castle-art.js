@@ -1,11 +1,23 @@
 import * as THREE from 'three';
+import wingCycle from './wing-cycle.json';
+
+function wingPitch(time) {
+  const phase = time % wingCycle.period;
+  const next = wingCycle.poses.findIndex(([at]) => at > phase);
+  if (next === -1) return 0;
+  const [start, from] = wingCycle.poses[next - 1];
+  const [end, to] = wingCycle.poses[next];
+  const progress = (phase - start) / (end - start);
+  return THREE.MathUtils.lerp(from, to, (1 - Math.cos(progress * Math.PI)) / 2);
+}
 
 function createSteam(stage, castle) {
-  const anchors = [];
+  const vents = [];
   castle.traverse((node) => {
-    if (node.name.startsWith('STEAM_VENT_')) anchors.push(node.getWorldPosition(new THREE.Vector3()));
+    if (node.name.startsWith('STEAM_VENT_')) vents.push(node);
   });
-  if (anchors.length !== 3) throw new Error('蒸汽城堡缺少烟囱排汽锚点');
+  if (vents.length < 3) throw new Error('蒸汽城堡缺少烟囱排汽锚点');
+  vents.sort((a, b) => a.name.localeCompare(b.name));
   const canvas = stage.makeCanvas(96, 96);
   const brush = canvas.getContext('2d');
   for (const [x, y, radius, strength] of [
@@ -19,19 +31,27 @@ function createSteam(stage, castle) {
     brush.fillRect(0, 0, 96, 96);
   }
   const map = stage.texture(canvas);
-  const puffs = anchors.map((origin, j) => Array.from({ length: 8 }, (_, i) => {
-    const material = stage.own(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
-    const sprite = new THREE.Sprite(material);
-    sprite.name = 'spring-steam-' + j + '-' + i;
-    stage.scene.add(sprite);
-    return { sprite, origin };
-  }));
+  const puffs = vents.map((vent, j) => {
+    const origin = vent.getWorldPosition(new THREE.Vector3());
+    return Array.from({ length: 7 }, (_, i) => {
+      const material = stage.own(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
+      const sprite = new THREE.Sprite(material);
+      sprite.name = 'spring-steam-' + j + '-' + i;
+      stage.scene.add(sprite);
+      return { sprite, origin };
+    });
+  });
   return (time) => {
     puffs.forEach((stream, j) => stream.forEach(({ sprite, origin }, i) => {
-      const life = (i / stream.length + .12 * j + time * (.42 + j * .038)) % 1;
+      const period = 7.3 + j * .61;
+      const lifetime = 2.75 + j % 3 * .22;
+      const age = (time + period + j * 1.43 + .42 - i * .27) % period;
+      sprite.visible = age < lifetime;
+      if (!sprite.visible) return;
+      const life = age / lifetime;
       sprite.position.set(origin.x + life ** 1.5 * (2.85 + j * .20) + Math.sin(i * 2.4 + life * 5) * life * .33,
         origin.y + life * (3.55 + j * .32), origin.z + life * .78 + Math.sin(i * 1.2 + life * 2) * life * .36);
-      const span = .67 + life * 2.35;
+      const span = .43 + life * 2.35;
       sprite.scale.set(span * (1 + life * .21), span, 1);
       sprite.material.opacity = (1 - life) ** 1.25 * THREE.MathUtils.smoothstep(life, 0, .12) * .92;
       sprite.material.rotation = j + i * .29 + life * .49;
@@ -76,20 +96,35 @@ export function createCastleArtMotion(stage, castle) {
   for (let i = 0; i < count; i++) petals.setColorAt(i, tones[i % tones.length]);
   stage.scene.add(petals);
   const transform = new THREE.Object3D();
-  const bands = Array.from({ length: 4 }, (_, i) =>
-    castle.getObjectByName('BLOSSOM_CANOPY_' + i).getWorldPosition(new THREE.Vector3()));
+  const bands = [];
+  const chimes = [], wind = [];
+  castle.traverse((node) => {
+    if (node.name.startsWith('BLOSSOM_CANOPY_')) bands.push(node.getWorldPosition(new THREE.Vector3()));
+    if (/^CHIME_STERN_\d+$/.test(node.name)) chimes.push(node);
+    const { wind_axis: axis, wind_phase: phase, wind_span: span, wind_rate: rate } = node.userData;
+    if (axis) wind.push({ node, axis: new THREE.Vector3(...axis), phase, span, rate });
+  });
 
   function update(time) {
     steam(time);
-    port.rotation.x = .27 + time * .56;
-    starboard.rotation.x = -.32 - time * .51;
     gimbal.rotation.y = .16 + time * .28;
-    portWing.rotation.z = Math.sin(time * 1.55) * .16;
-    starboardWing.rotation.z = Math.sin(time * 1.55 + .68) * -.16;
+    const pitch = wingPitch(time);
+    portWing.rotation.z = -pitch;
+    starboardWing.rotation.z = pitch;
     windmill.rotation.z = time * -.37;
     for (const { main, pinion, ratio, speed } of gears) {
       main.rotation.z = time * speed;
       pinion.rotation.z = -main.rotation.z * ratio;
+    }
+    port.rotation.x = .27 - gears[1].main.rotation.z * 2 / 3;
+    starboard.rotation.x = -.32 - gears[0].main.rotation.z * 4 / 7;
+    chimes.forEach((hinge, i) => {
+      hinge.rotation.x = Math.sin(time * 1.21 + i * 1.3) * .10;
+      hinge.rotation.z = Math.sin(time * .95 + i * .72) * .07;
+    });
+    for (const { node, axis, phase, span, rate } of wind) {
+      const gust = .75 * Math.sin(time * rate + phase) + .25 * Math.sin(time * .92 + phase * .75);
+      node.quaternion.setFromAxisAngle(axis, span * gust);
     }
     for (let i = 0; i < count; i++) {
       const { x, y, z } = bands[i % bands.length];

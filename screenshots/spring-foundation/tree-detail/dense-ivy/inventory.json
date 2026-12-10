@@ -1,0 +1,244 @@
+[
+  {
+    "tree": "Upper starboard cherry",
+    "object_count": 35,
+    "trunk_object": "Upper starboard cherry trunk",
+    "position": [
+      0.0,
+      -27.0,
+      1.0
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        6.440799236297607,
+        -14.481217384338379,
+        5.0337443351745605
+      ],
+      [
+        7.8702287673950195,
+        -12.815969467163086,
+        10.455052375793457
+      ]
+    ],
+    "crown_width": [
+      3.5247273445129395,
+      3.859074592590332
+    ],
+    "trunk_height": 5.4213080406188965,
+    "authored_mesh_triangles": 23472,
+    "foliage_instances": 1100,
+    "materials": [
+      "Cherry bark | fine-grain branches",
+      "Cherry bark | weathered gray-brown plates",
+      "Cherry tertiary twigs | gray"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "Midship port cherry",
+    "object_count": 30,
+    "trunk_object": "Midship port cherry trunk",
+    "position": [
+      2.530630111694336,
+      11.1563720703125,
+      7.902894020080566
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        -6.533336639404297,
+        7.244473457336426,
+        8.968789100646973
+      ],
+      [
+        -4.0344648361206055,
+        8.208375930786133,
+        12.154040336608887
+      ]
+    ],
+    "crown_width": [
+      4.625308036804199,
+      3.3712472915649414
+    ],
+    "trunk_height": 3.185251235961914,
+    "authored_mesh_triangles": 18620,
+    "foliage_instances": 927,
+    "materials": [
+      "Cherry bark | fine-grain branches",
+      "Cherry bark | weathered gray-brown plates",
+      "Cherry lifted bark flakes",
+      "Cherry tertiary twigs | gray"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "Low port cottage cherry",
+    "object_count": 23,
+    "trunk_object": "Low port cottage cherry trunk",
+    "position": [
+      2.5309958457946777,
+      31.458425521850586,
+      8.980387687683105
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        -4.629493713378906,
+        14.469902038574219,
+        8.97287368774414
+      ],
+      [
+        -4.161167144775391,
+        15.031183242797852,
+        11.234082221984863
+      ]
+    ],
+    "crown_width": [
+      2.097686767578125,
+      1.5509815216064453
+    ],
+    "trunk_height": 2.2612085342407227,
+    "authored_mesh_triangles": 16064,
+    "foliage_instances": 442,
+    "materials": [
+      "Cherry bark | fine-grain branches",
+      "Cherry bark | weathered gray-brown plates",
+      "Cherry lifted bark flakes.001",
+      "Cherry root and fork moss",
+      "Cherry tertiary twigs | gray"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "Large crown wall cherry",
+    "object_count": 59,
+    "trunk_object": "Large crown wall cherry trunk",
+    "position": [
+      0.0,
+      -27.0,
+      1.0
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        3.0218188762664795,
+        -17.229412078857422,
+        9.38590145111084
+      ],
+      [
+        4.966679096221924,
+        -15.958616256713867,
+        14.581531524658203
+      ]
+    ],
+    "crown_width": [
+      6.563117206096649,
+      4.219625473022461
+    ],
+    "trunk_height": 5.195630073547363,
+    "authored_mesh_triangles": 33404,
+    "foliage_instances": 1857,
+    "materials": [
+      "Cherry bark | fine-grain branches",
+      "Cherry bark | weathered gray-brown plates",
+      "Cherry lifted bark flakes.002",
+      "Cherry root and fork moss.001",
+      "Cherry tertiary twigs | gray"
+    ],
+    "animated_objects": []
+  },
+  {
+    "tree": "REAR_DECK_CHERRY",
+    "object_count": 94,
+    "trunk_object": "Main cherry trunk through the deck",
+    "position": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "rotation": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "trunk_bounds": [
+      [
+        -1.7280871868133545,
+        9.767524719238281,
+        -2.7963240146636963
+      ],
+      [
+        1.7999485731124878,
+        15.875922203063965,
+        16.28188705444336
+      ]
+    ],
+    "crown_width": [
+      15.259278774261475,
+      13.944361209869385
+    ],
+    "trunk_height": 19.078211069107056,
+    "authored_mesh_triangles": 217002,
+    "foliage_instances": 15013,
+    "materials": [
+      "CHERRY_BUD | clay",
+      "CHERRY_HALF_OPEN | clay",
+      "CHERRY_OPEN | clay",
+      "Cherry bark | fine-grain branches",
+      "Cherry bark | weathered gray-brown plates",
+      "Cherry branch gray",
+      "Cherry lifted bark flakes.003",
+      "Cherry root and fork moss.002",
+      "Cherry stamens and calyx | gray",
+      "Cherry tertiary twigs | gray",
+      "LEAF_FRESH | clay",
+      "LEAF_MATURE | clay",
+      "LEAF_YOUNG | clay",
+      "Leaf vein and petiole | gray",
+      "Root bed gray"
+    ],
+    "animated_objects": []
+  }
+]

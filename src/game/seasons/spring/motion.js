@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createSpringController } from './controller.js';
 import { createSpringFlight, flightPhases } from './flight.js';
 import { createSpringInteractions } from './interactions.js';
+import { createBowJaw } from './bow-jaw.js';
 
 const duration = new Map(flightPhases);
 const nextFlight = new Map(flightPhases.map(([phase], index) => [
@@ -17,7 +18,7 @@ export function createSpringMotion(stage, reveal, reduced, audio) {
   const normal = new THREE.Vector3();
   const orientation = new THREE.Quaternion();
   let state = 'LOADING', elapsed = 0, ambient = 0, paused;
-  let flight, interactions, photo = 0, reading = 0, snap = true;
+  let flight, interactions, jaw, bowView, photo = 0, reading = 0, snap = true;
   let closing = false;
 
   function enter(next) {
@@ -28,18 +29,36 @@ export function createSpringMotion(stage, reveal, reduced, audio) {
   function loaded() {
     interactions = createSpringInteractions(stage, controller, audio, reduced);
     flight = createSpringFlight(stage, controller);
+    if (stage.jawPreview) {
+      const { castle } = stage.data;
+      const target = castle.getObjectByName('Bite_Target');
+      const contact = castle.getObjectByName('Bite_ContactPoint');
+      jaw = createBowJaw(castle, { onImpact: interactions.playJawImpact });
+      if (!jaw || !target || !contact) throw new Error('春季船首缺少咬合装置或定位点');
+      const look = contact.getWorldPosition(new THREE.Vector3());
+      look.y += .8;
+      bowView = { look, anchor: target.getWorldPosition(new THREE.Vector3()), eye: new THREE.Vector3() };
+    }
     enter(reduced() ? 'BOARD_PROMPT' : 'ARRIVAL');
     positionCamera(0);
   }
 
+  function biteJaw() {
+    if (!jaw) return;
+    if (!audio?.muted) audio?.unlock();
+    return jaw.bite();
+  }
+
   function begin() {
     if (state !== 'BOARD_PROMPT' && state !== 'BOARD_DEFERRED') return;
+    biteJaw();
     if (reduced()) finishFlight();
     else enter('TAKEOFF');
   }
 
   function finishFlight(skip = false) {
     flight.land();
+    stage.actor.visible = true;
     enter('FREE_EXPLORATION');
     snap = skip || reduced();
   }
@@ -62,6 +81,7 @@ export function createSpringMotion(stage, reveal, reduced, audio) {
   function close() {
     if (closing) return;
     interactions?.reset();
+    jaw?.reset();
     controller.stop();
     paused = { state: paused?.state ?? state, elapsed: paused?.elapsed ?? elapsed };
     enter('CLOSING');
@@ -96,8 +116,12 @@ export function createSpringMotion(stage, reveal, reduced, audio) {
         elapsed = remainder;
         seconds = duration.get(state);
       }
-      if (seconds) flight.placeActor(state, elapsed / seconds);
+      if (seconds) {
+        flight.placeActor(state, elapsed / seconds);
+        if (stage.jawPreview) stage.actor.visible = state !== 'TAKEOFF';
+      }
     }
+    if (state !== 'EXIT_CONFIRM') jaw?.update(dt);
     if (state === 'FREE_EXPLORATION') controller.update(Math.min(dt, .075));
     const poseState = paused?.state ?? state;
     const mix = reduced() ? 1 : 1 - Math.exp(-dt * 11);
@@ -121,7 +145,12 @@ export function createSpringMotion(stage, reveal, reduced, audio) {
     const phase = paused?.state ?? state;
     const seconds = duration.get(phase);
     const propsView = phase === 'INTERACTING' ? interactions?.cameraPose() : null;
-    const view = seconds ? flight.cameraPose(phase, (paused?.elapsed ?? elapsed) / seconds)
+    const showingBow = bowView && ['ARRIVAL', 'BOARD_PROMPT', 'BOARD_DEFERRED', 'TAKEOFF'].includes(phase);
+    if (showingBow) {
+      const scale = Math.max(1, 1.05 / stage.camera.aspect);
+      bowView.eye.set(6.2, 2.1, 13.4).multiplyScalar(scale).add(bowView.anchor);
+    }
+    const view = showingBow ? bowView : seconds ? flight.cameraPose(phase, (paused?.elapsed ?? elapsed) / seconds)
       : ['FREE_EXPLORATION', 'PHOTO_VIEW', 'MESSAGE_READING', 'INTERACTING'].includes(phase)
         ? propsView ?? controller.cameraPose() : flight.homePose();
     eye.copy(view.eye);
@@ -162,7 +191,9 @@ export function createSpringMotion(stage, reveal, reduced, audio) {
     loaded, begin, finishFlight, exitPrompt, close, update, positionCamera, controller, view,
     startProp(id) { if (state === 'FREE_EXPLORATION' && interactions?.start(id)) enter('INTERACTING'); },
     stopProp() { if (state === 'INTERACTING') interactions.stop(); },
-    resetProps() { interactions?.reset(); },
+    resetProps() { interactions?.reset(); jaw?.reset(); },
+    biteJaw,
+    get jaw() { return jaw; },
     get interactions() { return interactions; },
     error() { enter('LOAD_ERROR'); },
     defer() { if (state === 'BOARD_PROMPT') enter('BOARD_DEFERRED'); },

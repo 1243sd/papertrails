@@ -1,7 +1,8 @@
-"""Save the clay castle with two continuously looping pairs of gears."""
+"""Save the clay castle with looping drivetrain and intermittent wing strokes."""
 
 import argparse
-from math import isclose, tau
+import json
+from math import cos, isclose, pi, tau
 from pathlib import Path
 import sys
 
@@ -18,24 +19,71 @@ GEAR_PAIRS = (
 )
 LOOP_SECONDS = 45
 SHAFT_AXIS = 1  # The game uses glTF Z, which corresponds to Blender -Y.
+WING_CYCLE = (Path(__file__).resolve().parents[2] / 'src/game/seasons/spring/wing-cycle.json')
 
 
-def animate(pivot,turns,start,period):
+def wing_pitch(time, cycle):
+    phase = time % cycle['period']
+    for (start, low), (end, high) in zip(cycle['poses'], cycle['poses'][1:]):
+        if start <= phase < end:
+            u = (phase - start) / (end - start)
+            return low + (high - low) * (1 - cos(pi*u)) / 2
+    return 0
+
+
+def animate_wings(scene):
+    cycle = json.loads(WING_CYCLE.read_text(encoding='utf-8'))
+    fps = scene.render.fps / scene.render.fps_base
+    active = round(cycle['poses'][-1][0] * fps)
+    stop = round(cycle['period'] * fps)
+    for side, sign in (('PORT', 1), ('STARBOARD', -1)):
+        pivot = bpy.data.objects['EditPivot_WING_' + side]
+        if pivot.animation_data:
+            raise ValueError(f'{pivot.name} already has wing animation')
+        rest = pivot.rotation_euler[SHAFT_AXIS]
+        for frame in (*range(active + 1), active + 1, stop):
+            pivot.rotation_euler[SHAFT_AXIS] = rest + sign * wing_pitch(frame / fps, cycle)
+            pivot.keyframe_insert(data_path='rotation_euler',index=SHAFT_AXIS,
+                                  frame=scene.frame_start+frame,group='Flap and glide')
+        anim = pivot.animation_data
+        anim.action.name = 'WING_'+side+' flap and glide'
+        curve = anim.action.layers[0].strips[0].channelbag(anim.action_slot).fcurves.find(
+            'rotation_euler',index=SHAFT_AXIS)
+        for key in curve.keyframe_points:
+            key.interpolation = 'LINEAR'
+        curve.modifiers.new(type='CYCLES')
+    scene.frame_set(scene.frame_start)
+
+
+def animate(pivot,turns,start,period,*,axis=SHAFT_AXIS):
     if pivot.animation_data:
         raise ValueError(f'{pivot.name} already has animation')
-    rest = pivot.rotation_euler[SHAFT_AXIS]
+    rest = pivot.rotation_euler[axis]
     for offset,angle in ((0,rest),(period,rest+tau*turns)):
-        pivot.rotation_euler[SHAFT_AXIS] = angle
-        pivot.keyframe_insert(data_path='rotation_euler',index=SHAFT_AXIS,frame=start+offset,group='Gear rotation')
+        pivot.rotation_euler[axis] = angle
+        pivot.keyframe_insert(data_path='rotation_euler',index=axis,frame=start+offset,group='Drivetrain rotation')
     animation = pivot.animation_data
     animation.action.name = pivot.name.removeprefix('EditPivot_')+' cyclic drive'
     strip = animation.action.layers[0].strips[0]
-    channel = strip.channelbag(animation.action_slot).fcurves.find('rotation_euler',index=SHAFT_AXIS)
+    channel = strip.channelbag(animation.action_slot).fcurves.find('rotation_euler',index=axis)
     for key in channel.keyframe_points:
         key.interpolation = 'LINEAR'
     cycle = channel.modifiers.new(type='CYCLES')
     cycle.mode_before = cycle.mode_after = 'REPEAT_OFFSET'
     return rest
+
+
+def animate_rotors(scene):
+    start = scene.frame_start
+    period = round(LOOP_SECONDS*scene.render.fps/scene.render.fps_base)
+    scene.frame_set(start)
+    # Port uses two thirds of the 6-turn port gear. Starboard uses four
+    # sevenths of the oppositely turning 7-turn bow gear.
+    for side,rest,turns in (('PORT',.27,4),('STARBOARD',-.32,-4)):
+        pivot = bpy.data.objects['EditPivot_ROTOR_'+side]
+        pivot.rotation_euler.x = rest
+        animate(pivot,turns,start,period,axis=0)
+    scene.frame_set(start)
 
 
 def validate(scene,pairs,start,period):
@@ -115,6 +163,8 @@ def main():
         pinion_rest = animate(pinion,-turns*large//small,start,period)
         pairs.append((main_gear,pinion,large,small,rest,pinion_rest,turns))
     validate(scene,pairs,start,period)
+    animate_wings(scene)
+    animate_rotors(scene)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(output))
     if args.preview:

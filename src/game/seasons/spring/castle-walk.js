@@ -118,7 +118,8 @@ export function createSpringCastleWalk({ floors, walls }, transform) {
       return y !== null && Math.abs(y - floor) < .07;
     };
     if (reaches(start)) return [[goal.x, goal.z]];
-    return findWalkPath(start, goal, resolve, reaches, .45);
+    const path = findWalkPath(start, goal, resolve, reaches, .45);
+    return path.length ? path : findWalkPath(start, goal, resolve, reaches, .36);
   }
 
   return {

@@ -110,10 +110,10 @@ export function createSpringInteractions(stage, controller, audio, reduced) {
   }
 
   function reset() {
+    sound.stop();
     if (!active) return;
     if (active.entry.cat !== undefined && active.facing !== undefined) stage.cats[active.entry.cat].facing = active.facing;
     active = undefined;
-    sound.stop();
     controller.stop();
     controller.restoreActor();
     stage.setInteractionPose(0, 0);
@@ -205,6 +205,7 @@ export function createSpringInteractions(stage, controller, audio, reduced) {
 
   return {
     start, stop, reset, update, nearby, pick, cameraPose,
+    playJawImpact() { sound.play('jaw'); },
     get current() { return active?.entry; },
     get phase() { return active?.phase; },
     get scoped() { return active?.phase === 'use' && active.entry.kind === 'telescope'; },

@@ -8,6 +8,9 @@ import './spring.css';
 export function createSpring({ renderer, controls, assets, audio }) {
   const root = document.getElementById('treasure-ui');
   if (!root || !renderer) return null;
+  const query = new URLSearchParams(location.search);
+  const debug = query.get('springDebug') === '1';
+  const jawPreview = query.get('springJaw') === '1';
   const dialog = document.createElement('dialog');
   dialog.className = 'spring-garden';
   dialog.tabIndex = -1;
@@ -52,6 +55,18 @@ export function createSpring({ renderer, controls, assets, audio }) {
     <section class="spring-accessible" aria-live="polite" aria-hidden="true"><h3></h3><p></p></section>
     <div class="spring-accessible" role="img" aria-hidden="true"></div>
     <output class="spring-debug" hidden></output>
+    ${debug || jawPreview ? `<fieldset class="spring-jaw-controls" hidden>
+      <legend>机械船首调试</legend>
+      <label for="spring-jaw-angle">下颚角度</label>
+      <span><output for="spring-jaw-angle">0</output>°</span>
+      <input type="range" id="spring-jaw-angle" min="0" max="30" step="0.1" value="0">
+      <div class="spring-actions">
+        <button type="button" data-action="JAW_OPEN">张开</button>
+        <button type="button" data-action="JAW_CLOSE">闭合</button>
+        <button type="button" data-action="JAW_BITE">咬合</button>
+        <button type="button" data-action="JAW_RESET">复位</button>
+      </div>
+    </fieldset>` : ''}
     <div class="spring-light" aria-hidden="true"></div>
   `;
   root.append(dialog);
@@ -70,7 +85,9 @@ export function createSpring({ renderer, controls, assets, audio }) {
   const propDetail = propPanel.querySelector('[data-prop-detail]');
   const propDone = button('PROP_DONE');
   const debugLabel = dialog.querySelector('.spring-debug');
-  const debug = new URLSearchParams(location.search).get('springDebug') === '1';
+  const jawControls = dialog.querySelector('.spring-jaw-controls');
+  const jawRange = jawControls?.querySelector('input');
+  const jawAngle = jawControls?.querySelector('output');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -135,6 +152,13 @@ export function createSpring({ renderer, controls, assets, audio }) {
     veil.style.opacity = motion.opacity;
     debugLabel.hidden = !debug;
     if (debug) debugLabel.value = state;
+    if (jawControls) {
+      jawControls.hidden = !motion.jaw || memory || !!prop || ['EXIT_CONFIRM', 'LOAD_ERROR', 'CLOSING'].includes(state);
+      if (!jawControls.hidden) {
+        const angle = String(Math.round(motion.jaw.getAngle() * 10) / 10);
+        if (jawAngle.value !== angle) jawAngle.value = jawRange.value = angle;
+      }
+    }
     if (changed && dialog.open) {
       const focus = {
         BOARD_PROMPT: button('BOARD'), BOARD_DEFERRED: button('PROMPT'), EXIT_CONFIRM: button('RESUME'),
@@ -165,7 +189,7 @@ export function createSpring({ renderer, controls, assets, audio }) {
 
   function open() {
     if (stage) return;
-    stage = createSpringStage({ assets, debug });
+    stage = createSpringStage({ assets, debug, jawPreview });
     reveal = createSpringReveal(stage);
     motion = createSpringMotion(stage, reveal, () => reducedMotion.matches, audio);
     const current = stage;
@@ -289,6 +313,10 @@ export function createSpring({ renderer, controls, assets, audio }) {
     else if (id === 'EXIT' || id === 'RESUME') motion.exitPrompt();
     else if (id === 'LEAVE') motion.close();
     else if (id === 'PROP_DONE') motion.stopProp();
+    else if (id === 'JAW_OPEN') motion.jaw?.open();
+    else if (id === 'JAW_CLOSE') motion.jaw?.close();
+    else if (id === 'JAW_BITE') motion.biteJaw();
+    else if (id === 'JAW_RESET') motion.jaw?.reset();
     else {
       const next = id === 'NEARBY' ? nearby()?.id : id;
       if (next === 'FREE_EXPLORATION' || next === 'MESSAGE_READING' || (next === 'PHOTO_VIEW' && reveal.canViewPhoto)) {
@@ -302,6 +330,10 @@ export function createSpring({ renderer, controls, assets, audio }) {
   const blur = () => motion?.controller.stop();
   window.addEventListener('blur', blur);
   dialog.addEventListener('cancel', (event) => { event.preventDefault(); escape(); });
+  jawRange?.addEventListener('input', () => {
+    motion?.jaw?.setAngle(jawRange.valueAsNumber);
+    update(0);
+  });
   dialog.addEventListener('click', (event) => {
     if (!motion) return;
     const buttonAction = event.target.closest('[data-action]')?.dataset.action;
@@ -333,6 +365,7 @@ export function createSpring({ renderer, controls, assets, audio }) {
     dialog.addEventListener(type, () => { press = undefined; });
   }
   dialog.addEventListener('wheel', (event) => {
+    if (jawControls?.contains(event.target)) return;
     if (motion?.state === 'MESSAGE_READING') {
       event.preventDefault();
       reveal.scroll(event.deltaY * (event.deltaMode === 1 ? 35 : event.deltaMode === 2 ? 880 : 1.7));
@@ -342,6 +375,7 @@ export function createSpring({ renderer, controls, assets, audio }) {
     }
   }, { passive: false });
   dialog.addEventListener('keydown', (event) => {
+    if (jawControls?.contains(event.target)) return;
     if (motion?.state === 'MESSAGE_READING' && Object.hasOwn(scroll, event.code)) {
       event.preventDefault();
       reveal.scroll(scroll[event.code]);

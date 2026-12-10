@@ -7,7 +7,7 @@ import { addPaperSign } from './signs.js';
 import { addSpringVapor } from './vapor.js';
 import { createCastleArtMotion } from './castle-art.js';
 
-export function createSpringStage({ assets, debug = false }) {
+export function createSpringStage({ assets, debug = false, jawPreview = false }) {
   const own = (resource) => { owned.add(resource); return resource; };
   const owned = new Set();
   const scene = new THREE.Scene();
@@ -187,7 +187,7 @@ export function createSpringStage({ assets, debug = false }) {
   }, () => {});
 
   let data, nav, artMotion;
-  const ready = loadSpringCastle(abort.signal).then((loaded) => {
+  const ready = loadSpringCastle(abort.signal, jawPreview).then((loaded) => {
     if (abort.signal.aborted) {
       disposeSpringModel(loaded.castle);
       return;
@@ -200,17 +200,23 @@ export function createSpringStage({ assets, debug = false }) {
       if (nav.resolve(points.LANDING_POINT, x + dx, z + dz) !== y) throw new Error('春季降落区不在安全草地上');
     }
     const start = points.ENTRY_START;
-    if (nav.resolve(start, start.x, start.z) !== start.y) throw new Error('春季起飞锚点不在安全平台上');
+    if (!jawPreview && nav.resolve(start, start.x, start.z) !== start.y) throw new Error('春季起飞锚点不在安全平台上');
     data.castle.name = 'spring-sky-castle';
     scene.add(data.castle);
     for (const [key, object] of [
       ['ENTRY_START', actor], ['PHOTO_FRAME', photoMount], ['MESSAGE_TAG', tagMount],
       ['CAT_LEFT', cats[0].root], ['CAT_RIGHT', cats[1].root], ['EXIT', exit.sign],
     ]) object.position.copy(points[key]);
+    actor.visible = !jawPreview;
     actor.rotation.y = Math.PI;
     exit.sign.position.y += .72;
     data.castle.traverse((node) => {
-      if (node.isMesh) node.castShadow = node.receiveShadow = true;
+      if (node.isMesh) {
+        node.castShadow = true;
+        // Close front and back faces of the thin canvas otherwise shadow each other.
+        const wingCanvas = node.parent?.name.startsWith('WING_') && node.material.name === 'Weathered ochre sailcloth';
+        node.receiveShadow = !wingCanvas;
+      }
     });
     artMotion = createCastleArtMotion(tools, data.castle);
     if (debug) {
@@ -233,7 +239,7 @@ export function createSpringStage({ assets, debug = false }) {
 
   return {
     ...tools, scene, camera, garden, photoMount, tagMount, actor, pose, shadow, setFlightPose, setInteractionPose, walk, mixer,
-    exit, cats, poseCat, skyMotion, ready, debug,
+    exit, cats, poseCat, skyMotion, ready, debug, jawPreview,
     get data() { return data; },
     get nav() { return nav; },
     artMotion(time) { artMotion?.(time); },

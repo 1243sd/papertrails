@@ -47,22 +47,24 @@ export function createSpringInteractionSound(audio) {
     } else {
       const source = ctx.createOscillator();
       const filter = ctx.createBiquadFilter();
-      source.type = 'sawtooth';
+      const jaw = kind === 'jaw';
+      const end = t + (jaw ? .19 : .43);
+      source.type = jaw ? 'triangle' : 'sawtooth';
       filter.type = 'lowpass';
-      filter.frequency.value = 1250;
+      filter.frequency.value = jaw ? 850 : 1250;
       filter.Q.value = 1.3;
       source.connect(filter).connect(gain);
-      source.frequency.setValueAtTime(440, t);
-      source.frequency.exponentialRampToValueAtTime(690, t + .11);
-      source.frequency.exponentialRampToValueAtTime(365, t + .39);
+      source.frequency.setValueAtTime(jaw ? 190 : 440, t);
+      if (!jaw) source.frequency.exponentialRampToValueAtTime(690, t + .11);
+      source.frequency.exponentialRampToValueAtTime(jaw ? 59 : 365, end - .04);
       gain.gain.setValueAtTime(.0001, t);
-      gain.gain.exponentialRampToValueAtTime(.053, t + .12);
-      gain.gain.exponentialRampToValueAtTime(.0001, t + .40);
+      gain.gain.exponentialRampToValueAtTime(jaw ? .18 : .053, t + (jaw ? .012 : .12));
+      gain.gain.exponentialRampToValueAtTime(.0001, end - .03);
       source.start(t);
-      source.stop(t + .43);
+      source.stop(end);
       source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); };
       release = () => {
-        if (ctx.currentTime < t + .43) source.stop(ctx.currentTime);
+        if (ctx.currentTime < end) source.stop(ctx.currentTime);
       };
     }
   }

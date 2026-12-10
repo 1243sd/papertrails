@@ -199,15 +199,14 @@ def stair_tower(name,x,z,y,r,h,roof):
 
 
 def flue(name,x,z,y,top,r):
-    drum(name+' masonry foot',x,z,r*1.27,[(1,y),(1,y+.21),(.86,y+.36)],stone_dark,22)
-    ring_points=[(x+r*math.cos(i*math.tau/24),z+r*math.sin(i*math.tau/24)) for i in range(24)]
+    drum(name+' masonry foot',x,z,r*1.27,[(1,y),(1,y+.21),(.86,y+.36)],stone_dark,36)
+    ring_points=ring(x,z,r,r,36)
     # The bell is bored through its lip. A dark floor inside replaces a solid cap at the rim.
     loft(name+' open tapered copper flue',ring_points,
          [(1.01,y+.24),(.92,y+.78),(.85,top-.52),(1.13,top-.28),(1.13,top),
           (.75,top),(.75,top-.68)],copper,center=(x,z))
     for height,fac in [(y+.53,.99),((y+top)*.52,.91),(top-.32,1.15),(top-.046,1.16)]:
-        hoop(name+' flange',x,height,z,r*fac,r*fac,.064,bronze,26)
-    return (x,top+.12,z)
+        hoop(name+' flange',x,height,z,r*fac,r*fac,.064,bronze,36)
 
 
 with module('CENTRAL_BOILER_HALL'):
@@ -301,15 +300,16 @@ with module('EAST_CONDENSER_HOUSE'):
         sweep('Furnace lodging load stay',[(x,1.14,8.76),(x-.28,-.17,8.04),(x-.47,-1.89,6.86)],.164,iron)
 
 
-with module('STACKS_AND_PRESSURE_VENTS'):
+with module('STACKS_AND_PRESSURE_VENTS', export_meters=True):
     for i,(label,x,z,low,top,r) in enumerate([
         ('Central',-5.82,-12.15,9.32,15.49,.52),('West',-11.79,-8.15,4.72,13.72,.62),
         ('East',8.05,-10.77,6.05,17.94,.96),('Northwest',-.70,-12.90,8.14,15.30,.43),
         ('South service',9.29,-10.1,5.89,10.27,.39),
     ]):
-        location=flue(label+' tall stack',x,z,low,top,r)
-        if i<3:
-            anchor('STEAM_VENT_'+str(i),*location)
+        cx,_,cz=hull_layout(x,low,z)
+        # Keep the revised hull alignment while making every cross section circular.
+        flue(label+' tall stack',cx,cz,low,top,r*.86)
+        anchor('STEAM_VENT_'+str(i),x,top+.12,z)
 
 
 with module('EXPOSED_STEAM_GANTRIES'):
