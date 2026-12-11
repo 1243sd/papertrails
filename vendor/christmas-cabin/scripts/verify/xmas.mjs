@@ -1,0 +1,43 @@
+// 节日验收：平时 / 圣诞当天（?date=）的全景、黑板特写、猫、金色礼盒里的信、兑换券
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const [, , base, out, date = '', tag = 'normal'] = process.argv;
+fs.mkdirSync(out, { recursive: true });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--allow-file-access-from-files', '--window-size=1920,1080'], defaultViewport: { width: 1920, height: 1080, deviceScaleFactor: 1 } });
+const page = await browser.newPage();
+const errs = [];
+page.on('pageerror', (e) => errs.push(e.message));
+page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push(m.text()));
+await page.goto(base + '?stats&quality=high' + (date ? '&date=' + date : ''), { waitUntil: 'load' });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+await sleep(9500);
+await page.evaluate(() => document.querySelectorAll('.stats').forEach((e) => (e.style.display = 'none')));
+const where = (id) => page.evaluate((id) => { const c = window.__cabin; const it = c.interaction.items.find((x) => x.id === id); const v = it.hitboxes[0].getWorldPosition(new c.camera.position.constructor()).project(c.camera); return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight }; }, id);
+const click = async (id) => { const p = await where(id); await page.mouse.move(p.x, p.y, { steps: 3 }); await sleep(250); await page.mouse.click(p.x, p.y); };
+await page.mouse.move(760, 40);
+await sleep(2500);
+await page.screenshot({ path: `${out}/${tag}-全景.png` });
+await page.screenshot({ path: `${out}/${tag}-壁炉台.png`, clip: { x: 820, y: 330, width: 560, height: 230 } });
+await page.screenshot({ path: `${out}/${tag}-猫.png`, clip: { x: 860, y: 760, width: 220, height: 140 } });
+await page.screenshot({ path: `${out}/${tag}-窗.png`, clip: { x: 1380, y: 80, width: 520, height: 520 } });
+if (tag === 'xmas') {
+  await click('gift-3');
+  await sleep(2600);
+  await page.mouse.move(1900, 60);
+  await sleep(300);
+  await page.screenshot({ path: `${out}/${tag}-圣诞信.png` });
+  await page.mouse.click(1900, 60);
+  await sleep(2200);
+}
+await click('gift-0');
+await sleep(2600);
+await page.mouse.move(1900, 60);
+await sleep(300);
+await page.screenshot({ path: `${out}/${tag}-兑换券.png` });
+const depth = await page.evaluate(() => window.__cabin.interaction.depth);
+await page.mouse.click(1900, 60);
+await sleep(2200);
+const after = await page.evaluate(() => ({ depth: window.__cabin.interaction.depth, shot: window.__cabin.rig.shot }));
+console.log(tag, 'card depth', depth, 'after', JSON.stringify(after));
+console.log(errs.length ? errs.join('\n') : 'no page errors');
+await browser.close();

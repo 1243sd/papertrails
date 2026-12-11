@@ -1,0 +1,6 @@
+自己的歌放在这个文件夹里（mp3 / ogg / m4a 都行），然后在壁纸根目录的 personal.js 里写上：
+
+  留声机（= 背景音乐）：records 里一首一行，例如 { title: 'Last Christmas', src: 'audio/last-christmas.mp3' },
+  旋转木马八音盒：musicBox 的 src，例如 'audio/music.mp3'
+
+什么都不放也可以：留声机用内置的 12 首圣诞唱片，八音盒用内置的真实八音盒录音。

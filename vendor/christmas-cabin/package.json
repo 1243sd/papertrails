@@ -1,0 +1,27 @@
+{
+  "name": "christmas-cabin-wallpaper",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Wallpaper Engine web wallpaper — cozy vintage Christmas cabin (Three.js)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "check": "node scripts/check-dist.mjs dist",
+    "release": "npm run build && npm run check",
+    "gift": "npm run build && node scripts/build-gift.mjs && node scripts/check-dist.mjs dist-gift",
+    "project": "node scripts/gen-project.mjs",
+    "tester": "npm run gift && npm run check && node scripts/tester/server.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "license": "MIT"
+}

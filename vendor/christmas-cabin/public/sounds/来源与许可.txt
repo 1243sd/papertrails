@@ -1,0 +1,45 @@
+壁纸里的所有声音都是真实录音（没有程序合成的声音），全部可以自由使用、可以公开发布；其中 4 首音乐是「署名」许可，发布时要保留下面的署名：
+
+【唱片】records/ —— 留声机的背景音乐，12 首
+
+  ① 美国空军乐队 2020 年圣诞专辑（6 首，原样）
+  silent-night / jingle-bells / o-holy-night / we-wish-you / first-noel / away-in-a-manger.mp3
+    —— Starlifter and Roots in Blue, United States Air Force Band of Mid-America, 2020 年圣诞专辑 The Spirit of the Season
+       美国联邦政府作品，公有领域（Public Domain）。来源：Wikimedia Commons
+
+  ② 6 首安静的圣诞纯音乐（没有人声、没有一路的鼓点和铜管大高潮；轻压缩 + 响度对齐 + 淡入淡出）
+  jingle-bells-calm.mp3 —— "Jingle Bells (Calm)"，Kevin MacLeod (incompetech.com)
+  sugar-plum.mp3 —— "Dance of the Sugar Plum Fairy"（柴可夫斯基《胡桃夹子》），Kevin MacLeod (incompetech.com)
+  midnight-clear.mp3 —— "It Came Upon a Midnight Clear"，Kevin MacLeod (incompetech.com)
+  o-holy-night-calm.mp3 —— "Oh Holy Night"，Kevin MacLeod (incompetech.com)
+      以上 4 首：Licensed under Creative Commons: By Attribution 3.0 License
+      http://creativecommons.org/licenses/by/3.0/
+      （署名许可：可以自由使用、可商用，但必须署名作者 —— 公开发布时这段署名要保留，创意工坊介绍里也要写上）
+      来源：Wikimedia Commons（Kevin MacLeod 作品，ISRC USUAN1100188 / USUAN1100625 / USUAN1100191 / USUAN1100127）
+  silent-nights-band.mp3 —— "Silent Nights"，Concert Band, United States Air Force Band of the Rockies（Holiday Brass, 2000）
+  waltz-of-the-flowers.mp3 —— 柴可夫斯基《花之圆舞曲》，The U.S. Army Band "Pershing's Own"（约 2019）
+      以上 2 首：美国联邦政府作品，公有领域（Public Domain）。来源：Wikimedia Commons
+
+  musicbox.mp3 —— 「Lullaby wound up clock guten abend gute nacht」，上弦八音盒奏《摇篮曲》，公有领域。来源：Wikimedia Commons（作者 stephan）
+  crackle.mp3 —— 唱片底噪（随机咔哒 + 沙沙声，噪声生成，无版权）
+
+【环境声】ambience/
+  fire.mp3 —— OpenGameArt「Fireplace Sound loop」，CC0
+  fire-pops.mp3 —— OpenGameArt「Fire Crackling」，CC0
+  wind.mp3 —— OpenGameArt「Winter Wind」（wipics），CC0，低通处理成窗外的风
+
+【交互音效】sfx/
+  purr —— Wikimedia Commons「Purring cat」（Mysid），公有领域
+  bells —— Wikimedia Commons「Sleigh bells」（The Midnite Wolf），CC0
+  clock —— Wikimedia Commons「clock-chime-tubebells-handbells-vibes」（gsb1039），CC0
+  globe-chime —— Wikimedia Commons「Windglockenspiel.Koshi」（Koshi 风铃），CC0；叠了一点「Snow globe turned around」（ezwa，公有领域）的水声
+  tick —— Wikimedia Commons「Clock (tic tac)」（Saaabaaato），CC0
+  chime / magic —— OpenGameArt「100 CC0 SFX」bell_01/02 + 「Bell dings / chimes」，CC0
+  tap / pop / flip / lid / boing —— OpenGameArt「100 CC0 SFX」（glass_01 / plop_02 / paper_01 / wooded_box_open / spring_01），CC0
+  crack —— OpenGameArt「100 CC0 metal and wood SFX」（wood_cracking），CC0
+  whoosh / move —— OpenGameArt「Air whoosh」，CC0（whoosh 叠了一点 Fire Crackling）
+  crank —— Wikimedia Commons「Wound up toy pedalling」（stephan），公有领域
+  page / plush / needle —— Kenney「RPG Audio」（bookFlip1 / cloth1 + handleSmallLeather / metalClick），CC0
+  lamp-on / lamp-off —— OpenGameArt「Light switch turn on and off SFX」，CC0
+
+处理：裁剪、淡入淡出、响度对齐、少量滤波后重新编码成 MP3（制作工具不在壁纸里）。

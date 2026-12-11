@@ -6,10 +6,12 @@
   "description": "Papertrails - a paper traveller walks across an endless pop-up book (Three.js walking toy)",
   "license": "MIT",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "postinstall": "npm ci --prefix vendor/christmas-cabin --no-audit --no-fund",
+    "build:cabin": "node scripts/build-winter-cabin.mjs",
+    "dev": "node scripts/build-winter-cabin.mjs && vite",
+    "build": "node scripts/build-winter-cabin.mjs && vite build",
     "preview": "vite preview",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node scripts/build-winter-cabin.mjs && node tests/browser.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",

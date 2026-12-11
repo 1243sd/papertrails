@@ -1,0 +1,2 @@
+壁炉上方的油画（painting.jpg）和地毯（rug.jpg）：作者为这个壁纸用 AI 生成的图，随项目一起公开发布。
+原图备份在 refs/textures-original/（不随项目发布）。

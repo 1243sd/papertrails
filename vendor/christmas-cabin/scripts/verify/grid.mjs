@@ -1,0 +1,14 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const [, , dir, out, ...names] = process.argv;
+const b = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new' });
+const p = await b.newPage();
+const cols = 3;
+const W = 640;
+const H = 360;
+await p.setViewport({ width: cols * W + 40, height: Math.ceil(names.length / cols) * (H + 26) + 10 });
+const cells = names.map((n) => `<figure><img src="data:image/png;base64,${fs.readFileSync(`${dir}/${n}.png`).toString('base64')}"><figcaption>${n}</figcaption></figure>`).join('');
+await p.setContent(`<style>body{margin:0;background:#111;display:grid;grid-template-columns:repeat(${cols},${W}px);gap:6px 10px;padding:6px}figure{margin:0}img{width:${W}px;height:${H}px;display:block}figcaption{color:#ddd;font:bold 16px sans-serif;padding:2px}</style>${cells}`);
+await new Promise((r) => setTimeout(r, 600));
+await p.screenshot({ path: out, fullPage: true });
+await b.close();

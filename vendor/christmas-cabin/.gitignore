@@ -1,0 +1,18 @@
+# 依赖与构建产物
+node_modules/
+dist/
+dist-gift/
+*.log
+
+# 礼物版的私人内容（照片、文字、歌）—— 永远不上传
+private/
+
+# 本地开发资料：参考图（版权不明）、验收截图（含私人照片）、开发日志、给 AI 的项目说明
+refs/
+docs/*/
+docs/*.png
+!docs/screenshots/
+docs/进度存档.md
+CLAUDE.md
+.claude/
+

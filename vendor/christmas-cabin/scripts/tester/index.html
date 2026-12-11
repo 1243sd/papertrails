@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>圣诞小屋 · 测试台</title>
+<style>
+  :root {
+    --bg: #14100d;
+    --panel: #1d1712;
+    --line: #3a2e24;
+    --text: #efe6da;
+    --dim: #a8998a;
+    --gold: #d9b25a;
+    --gold-dim: #8a6f38;
+    --ok: #7fc08a;
+    --warn: #e0a85a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.5 "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif; }
+  body { display: grid; grid-template-columns: 360px 1fr; height: 100vh; overflow: hidden; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 14px 16px 40px; }
+  h1 { font-size: 17px; margin: 0 0 2px; color: var(--gold); letter-spacing: 1px; }
+  .sub { color: var(--dim); font-size: 12px; margin-bottom: 10px; }
+  details { border-top: 1px solid var(--line); padding: 8px 0; }
+  details[open] { padding-bottom: 12px; }
+  summary { cursor: pointer; font-weight: 600; color: var(--gold); list-style: none; display: flex; justify-content: space-between; }
+  summary::after { content: '＋'; color: var(--gold-dim); }
+  details[open] summary::after { content: '－'; }
+  .note { color: var(--dim); font-size: 12px; margin: 6px 0 8px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  button { background: #2a2119; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  button:hover { border-color: var(--gold-dim); }
+  button.on { background: var(--gold); color: #1a130c; border-color: var(--gold); font-weight: 600; }
+  button.wide { width: 100%; text-align: left; }
+  .group-label { color: var(--dim); font-size: 12px; margin-top: 10px; }
+  .prop { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; margin: 7px 0; }
+  .prop label { font-size: 13px; }
+  .prop select, .prop input[type=text] { grid-column: 1 / -1; width: 100%; background: #2a2119; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; font-size: 13px; }
+  .prop input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--gold); }
+  .prop input[type=checkbox] { accent-color: var(--gold); width: 18px; height: 18px; }
+  .prop .val { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .check { display: grid; grid-template-columns: 20px 1fr; gap: 6px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+  .check input { accent-color: var(--ok); width: 16px; height: 16px; margin-top: 3px; }
+  .check b { font-weight: 600; }
+  .check .how { color: var(--dim); font-size: 12px; }
+  .check.done b { color: var(--ok); }
+  .progress { color: var(--ok); font-size: 12px; font-weight: 400; margin-left: 8px; }
+  main { position: relative; display: flex; flex-direction: column; min-width: 0; }
+  .bar { display: flex; gap: 14px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; }
+  .bar b { color: var(--text); font-weight: 600; }
+  .stage { flex: 1; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #0b0807; }
+  .frame-wrap { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; box-shadow: 0 0 0 1px #3a2e24, 0 10px 40px rgba(0,0,0,.6); }
+  iframe { border: 0; display: block; background: #000; }
+  .toast { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(20,16,13,.92); border: 1px solid var(--gold-dim); color: var(--text); padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>圣诞小屋 · 测试台</h1>
+  <div class="sub">右边就是真的壁纸：直接用鼠标点、自己看。左边切换版本、屏幕、日子和属性。<br>第一次要在壁纸上点一下才有声音（浏览器的规定，壁纸引擎里不用）。</div>
+
+  <details open>
+    <summary>版本 · 语言</summary>
+    <div class="btns" id="editions"></div>
+    <div class="btns" id="langs"></div>
+    <div class="note">礼物版 = 给她的（你们的照片和文字）；公开版 = 上传创意工坊的。English 只换内置文字，礼物版里你写的中文内容不会变。</div>
+  </details>
+
+  <details open>
+    <summary>屏幕大小</summary>
+    <div class="btns" id="screens"></div>
+    <div class="note">壁纸按真实分辨率运行，再缩小放进右边的框里。竖屏 / 手机上鼠标往左右移，镜头会跟着看过去。</div>
+  </details>
+
+  <details open>
+    <summary>日子 · 时间</summary>
+    <div id="dates"></div>
+  </details>
+
+  <details>
+    <summary>动作</summary>
+    <div class="btns" style="flex-direction:column">
+      <button class="wide" id="act-reload">↻ 重新载入（看开场：炉火烧起来、树灯从下往上亮）</button>
+      <button class="wide" id="act-home">⌂ 回到全景（从任何特写里退出来）</button>
+      <button class="wide" id="act-music">♪ 模拟电脑在放歌 10 秒（看树灯跟着节拍闪）</button>
+      <button class="wide" id="act-pause">⏸ 模拟切到全屏程序 5 秒（壁纸暂停、声音停）</button>
+      <button class="wide" id="act-stats">📈 显示 / 隐藏帧率面板</button>
+      <button class="wide" id="act-forget">🧹 清掉壁纸记住的设置（落地灯开关等）</button>
+    </div>
+  </details>
+
+  <details>
+    <summary>属性栏（和壁纸引擎右边的一样）</summary>
+    <div class="note">从 project.json 自动生成，改了立刻生效；切版本 / 日子 / 重新载入后会自动带上这里的设置。</div>
+    <div id="props"></div>
+    <div class="btns"><button id="props-reset">恢复默认</button></div>
+  </details>
+
+  <details open>
+    <summary>测试清单 <span class="progress" id="progress"></span></summary>
+    <div class="note">每一项：先看「怎么测」，自己操作，正常就打勾（勾选会记住）。</div>
+    <div id="checklist"></div>
+    <div class="btns"><button id="checks-reset">清空勾选</button></div>
+  </details>
+</aside>
+
+<main>
+  <div class="bar" id="bar"></div>
+  <div class="stage" id="stage">
+    <div class="frame-wrap" id="wrap"><iframe id="wall" allow="autoplay"></iframe></div>
+    <div class="toast" id="toast"></div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const KEY = 'cabin.tester';
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
+  const state = Object.assign({ edition: 'gift', lang: '', screen: 'fit', date: '', dateLabel: '跟着电脑时间', stats: false, props: {}, checks: {} }, saved);
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+  const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); };
+  const wall = $('wall');
+  const W = () => wall.contentWindow;
+  const ready = () => { try { return !!(W().__cabin && W().wallpaperPropertyListener); } catch { return false; } };
+
+  /* —————————— 按钮组 —————————— */
+  const group = (el, items, current, onPick) => {
+    el.innerHTML = '';
+    for (const it of items) {
+      const b = document.createElement('button');
+      b.textContent = it.label;
+      if (it.title) b.title = it.title;
+      if (it.value === current) b.classList.add('on');
+      b.onclick = () => onPick(it);
+      el.appendChild(b);
+    }
+  };
+
+  const EDITIONS = [{ value: 'gift', label: '礼物版' }, { value: 'public', label: '公开版' }];
+  const LANGS = [{ value: '', label: '跟随系统' }, { value: 'zh', label: '中文' }, { value: 'en', label: 'English' }];
+  const SCREENS = [
+    { value: 'fit', label: '铺满右边', w: 0, h: 0 },
+    { value: '1920x1080', label: '16:9 1080p', w: 1920, h: 1080 },
+    { value: '2560x1440', label: '16:9 2K', w: 2560, h: 1440 },
+    { value: '1920x1200', label: '16:10', w: 1920, h: 1200 },
+    { value: '1600x1200', label: '4:3', w: 1600, h: 1200 },
+    { value: '2560x1080', label: '21:9 带鱼', w: 2560, h: 1080 },
+    { value: '3440x1440', label: '21:9 2K 带鱼', w: 3440, h: 1440 },
+    { value: '3840x1080', label: '32:9 超宽', w: 3840, h: 1080 },
+    { value: '1080x1920', label: '竖屏显示器', w: 1080, h: 1920 },
+    { value: '390x844', label: '手机', w: 390, h: 844 },
+  ];
+
+  /* —————————— 日子：按今天往后找最近的一次 —————————— */
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = (d, hh, mm) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(hh)}:${pad(mm)}`;
+  const next = (m, d) => { const now = new Date(); const t = new Date(now.getFullYear(), m - 1, d); if (t < new Date(now.getFullYear(), now.getMonth(), now.getDate())) t.setFullYear(t.getFullYear() + 1); return t; };
+  let birthday = null;
+  let springFestival = null;
+  const dateGroups = () => {
+    const today = new Date();
+    const g = [
+      { title: '今天的不同时刻', items: [
+        { label: '跟着电脑时间', value: '' },
+        { label: '清晨 7:40（窗上结霜）', value: iso(today, 7, 40) },
+        { label: '上午 10:00（阳光照进来）', value: iso(today, 10, 0) },
+        { label: '中午 13:00', value: iso(today, 13, 0) },
+        { label: '黄昏 16:50（日落）', value: iso(today, 16, 50) },
+        { label: '17:30（蜡烛一根根点亮）', value: iso(today, 17, 30) },
+        { label: '夜晚 22:00', value: iso(today, 22, 0) },
+      ] },
+      { title: '圣诞 · 新年', items: [
+        { label: '平安夜 20:00', value: iso(next(12, 24), 20, 0), title: '窗前字母旗、猫戴圣诞帽、窗外大雪、树下金色礼盒（圣诞信）' },
+        { label: '圣诞节 20:00', value: iso(next(12, 25), 20, 0) },
+        { label: '跨年夜 21:30（零星烟花）', value: iso(next(12, 31), 21, 30) },
+        { label: '跨年零点 23:58（烟花最多）', value: iso(next(12, 31), 23, 58) },
+        { label: '元旦 10:00', value: iso(next(1, 1), 10, 0) },
+        { label: '情人节 21:00', value: iso(next(2, 14), 21, 0) },
+      ] },
+    ];
+    const sf = [];
+    if (springFestival) {
+      const eve = new Date(springFestival.getTime() - 86400000);
+      sf.push({ label: '除夕 20:00（红灯笼）', value: iso(eve, 20, 0) });
+      sf.push({ label: '除夕零点 23:58（烟花）', value: iso(eve, 23, 58) });
+      sf.push({ label: '春节 11:00', value: iso(springFestival, 11, 0) });
+    }
+    if (sf.length) g.push({ title: '春节', items: sf });
+    if (birthday) {
+      const b = next(birthday.month, birthday.day);
+      const before = new Date(b.getTime() - 86400000);
+      g.push({ title: `生日（personal.js：${birthday.month} 月 ${birthday.day} 日）`, items: [
+        { label: '生日前一天（黑板倒计时）', value: iso(before, 21, 0) },
+        { label: '生日当天 21:00（蛋糕）', value: iso(b, 21, 0) },
+        { label: '生日当天 10:00（白天的蛋糕）', value: iso(b, 10, 0) },
+      ] });
+    } else g.push({ title: '生日', items: [], note: '这个版本的 personal.js 没写 birthday（公开版默认没有）' });
+    return g;
+  };
+  const renderDates = () => {
+    const el = $('dates');
+    el.innerHTML = '';
+    for (const grp of dateGroups()) {
+      const t = document.createElement('div');
+      t.className = 'group-label';
+      t.textContent = grp.title;
+      el.appendChild(t);
+      if (grp.note) { const n = document.createElement('div'); n.className = 'note'; n.textContent = grp.note; el.appendChild(n); }
+      const box = document.createElement('div');
+      box.className = 'btns';
+      el.appendChild(box);
+      group(box, grp.items, state.date, (it) => { state.date = it.value; state.dateLabel = it.label; save(); load(); });
+    }
+  };
+
+  /* —————————— 壁纸载入 —————————— */
+  const src = () => {
+    const q = ['stats'];
+    if (state.date) q.push('date=' + state.date);
+    if (state.lang) q.push('lang=' + state.lang);
+    return `/${state.edition}/index.html?${q.join('&')}`;
+  };
+  let loadToken = 0;
+  const load = () => {
+    const token = ++loadToken;
+    wall.src = src();
+    renderAll();
+    const t0 = performance.now();
+    const wait = setInterval(() => {
+      if (token !== loadToken) return clearInterval(wait);
+      if (!ready()) { if (performance.now() - t0 > 60000) { clearInterval(wait); toast('壁纸一分钟都没加载出来：先关掉测试台，重新双击 测试.bat'); } return; }
+      clearInterval(wait);
+      applyStats();
+      applyAllProps();
+      try { springFestival = W().__cabin.calendar.springFestivalDate(new Date().getFullYear()); if (springFestival && springFestival < new Date()) springFestival = W().__cabin.calendar.springFestivalDate(new Date().getFullYear() + 1); } catch {}
+      renderDates();
+    }, 200);
+  };
+  const readBirthday = async () => {
+    birthday = null;
+    try {
+      const text = await (await fetch(`/${state.edition}/personal.js`, { cache: 'no-store' })).text();
+      const w = {};
+      new Function('window', text)(w);
+      const b = w.CABIN_PERSONAL && w.CABIN_PERSONAL.birthday;
+      if (b && b.month && b.day) birthday = b;
+    } catch {}
+    renderDates();
+  };
+  const applyStats = () => {
+    try {
+      const doc = wall.contentDocument;
+      let s = doc.getElementById('tester-style');
+      if (!s) { s = doc.createElement('style'); s.id = 'tester-style'; doc.head.appendChild(s); }
+      s.textContent = state.stats ? '' : '.stats{display:none !important}';
+    } catch {}
+  };
+
+  /* —————————— 屏幕尺寸：按真实分辨率运行，缩小放进框里 —————————— */
+  const layout = () => {
+    const stage = $('stage');
+    const sw = stage.clientWidth - 24;
+    const sh = stage.clientHeight - 24;
+    const sc = SCREENS.find((s) => s.value === state.screen) || SCREENS[0];
+    let w = sc.w, h = sc.h;
+    if (!w) { w = sw; h = sh; }
+    const k = Math.min(1, sw / w, sh / h);
+    wall.style.width = w + 'px';
+    wall.style.height = h + 'px';
+    $('wrap').style.transform = `translate(${-w * k / 2}px, ${-h * k / 2}px) scale(${k})`;
+    $('bar').innerHTML = `<span>版本 <b>${state.edition === 'gift' ? '礼物版' : '公开版'}</b></span><span>屏幕 <b>${sc.label}${sc.w ? `（${w}×${h}，缩到 ${Math.round(k * 100)}%）` : ''}</b></span><span>日子 <b>${state.dateLabel || '跟着电脑时间'}</b></span><span>语言 <b>${(LANGS.find((l) => l.value === state.lang) || LANGS[0]).label}</b></span>`;
+  };
+  window.addEventListener('resize', layout);
+
+  /* —————————— 属性栏：从 project.json 生成 —————————— */
+  let PROPS = [];
+  const SKIP = new Set(['schemecolor', 'custom', 'language', 'photodir']);
+  const loadProps = async () => {
+    const pj = await (await fetch(`/${state.edition}/project.json`, { cache: 'no-store' })).json();
+    const loc = (pj.general.localization && pj.general.localization['zh-chs']) || {};
+    const tr = (k) => loc[k] || k;
+    PROPS = Object.entries(pj.general.properties)
+      .filter(([k, p]) => !SKIP.has(k) && ['bool', 'slider', 'combo', 'textinput'].includes(p.type))
+      .sort((a, b) => a[1].order - b[1].order)
+      .map(([key, p]) => ({ key, type: p.type, label: tr(p.text), def: p.value, min: p.min, max: p.max, options: (p.options || []).map((o) => ({ value: o.value, label: tr(o.label) })) }));
+    renderProps();
+  };
+  const propValue = (p) => (p.key in state.props ? state.props[p.key] : p.def);
+  const applyProp = (key, value) => { if (!ready()) return; try { W().wallpaperPropertyListener.applyUserProperties({ [key]: { value } }); } catch {} };
+  const applyAllProps = () => { if (!ready()) return; const all = {}; for (const p of PROPS) all[p.key] = { value: propValue(p) }; try { W().wallpaperPropertyListener.applyUserProperties(all); } catch {} };
+  const setProp = (p, v) => { state.props[p.key] = v; save(); applyProp(p.key, v); };
+  const renderProps = () => {
+    const el = $('props');
+    el.innerHTML = '';
+    for (const p of PROPS) {
+      const row = document.createElement('div');
+      row.className = 'prop';
+      const lab = document.createElement('label');
+      lab.textContent = p.label;
+      row.appendChild(lab);
+      const v = propValue(p);
+      if (p.type === 'bool') {
+        const c = document.createElement('input');
+        c.type = 'checkbox';
+        c.checked = !!v;
+        c.onchange = () => setProp(p, c.checked);
+        row.appendChild(c);
+      } else if (p.type === 'slider') {
+        const val = document.createElement('span');
+        val.className = 'val';
+        val.textContent = v;
+        row.appendChild(val);
+        const r = document.createElement('input');
+        r.type = 'range'; r.min = p.min; r.max = p.max; r.value = v;
+        r.oninput = () => { val.textContent = r.value; setProp(p, Number(r.value)); };
+        row.appendChild(r);
+      } else if (p.type === 'combo') {
+        row.appendChild(document.createElement('span'));
+        const s = document.createElement('select');
+        for (const o of p.options) { const op = document.createElement('option'); op.value = o.value; op.textContent = o.label; s.appendChild(op); }
+        s.value = v;
+        s.onchange = () => setProp(p, s.value);
+        row.appendChild(s);
+      } else {
+        row.appendChild(document.createElement('span'));
+        const t = document.createElement('input');
+        t.type = 'text'; t.value = v || ''; t.placeholder = '留空 = 用 personal.js 里的';
+        t.onchange = () => setProp(p, t.value);
+        row.appendChild(t);
+      }
+      el.appendChild(row);
+    }
+  };
+  $('props-reset').onclick = () => { state.props = {}; save(); renderProps(); applyAllProps(); toast('属性已恢复默认'); };
+
+  /* —————————— 动作 —————————— */
+  $('act-reload').onclick = () => load();
+  $('act-home').onclick = () => { try { W().__cabin.interaction.home(); } catch {} };
+  let musicTimer = 0;
+  $('act-music').onclick = () => {
+    if (!ready()) return;
+    clearInterval(musicTimer);
+    const t0 = performance.now();
+    toast('正在模拟放歌：看圣诞树的灯跟着节拍轻轻闪（属性栏「树灯跟着音乐律动」要开着）');
+    musicTimer = setInterval(() => {
+      const t = (performance.now() - t0) / 1000;
+      if (t > 10) { clearInterval(musicTimer); toast('模拟放歌结束，树灯慢慢回到平常'); return; }
+      // 每分钟 120 拍的鼓点 + 一点起伏
+      const beat = Math.pow(Math.max(0, Math.cos(t * Math.PI * 2 * 2)), 8);
+      try { W().__cabin.feedAudio(0.08 + 0.55 * beat + 0.05 * Math.random()); } catch {}
+    }, 33);
+  };
+  $('act-pause').onclick = () => {
+    if (!ready()) return;
+    try { W().wallpaperPropertyListener.setPaused(true); } catch {}
+    toast('已暂停 5 秒：画面定住、声音停下（像切到了全屏游戏）');
+    setTimeout(() => { try { W().wallpaperPropertyListener.setPaused(false); } catch {} toast('恢复了：画面和声音接着走'); }, 5000);
+  };
+  $('act-stats').onclick = () => { state.stats = !state.stats; save(); applyStats(); };
+  $('act-forget').onclick = () => { try { W().localStorage.removeItem('cabin.leftLamp'); W().localStorage.removeItem('cabin.lang'); } catch {} load(); toast('已清掉，壁纸重新载入'); };
+
+  /* —————————— 测试清单 —————————— */
+  const CHECKS = [
+    ['开场', '点「动作 → 重新载入」，看最开始 4 秒', '画面淡入，炉火从小烧大，树灯从下往上一圈圈亮起'],
+    ['声音', '在壁纸上点一下', '有炉火噼啪声，留声机自动在放歌；环境声和音乐的大小合适'],
+    ['鼠标拖尾', '在壁纸上划几下鼠标', '身后一串小金光，慢慢往下落、熄灭；属性栏关掉就没有'],
+    ['悬停微光', '鼠标在圣诞树 / 礼物 / 猫上停住不动 1 秒', '停的地方冒两三颗小金光（没有任何文字）'],
+    ['圣诞树', '点树', '树灯换模式（暖金 → 彩灯 → 呼吸），树顶星迸出星光'],
+    ['拍立得', '点树上的一张照片；再点它；再点空白处', '飞到眼前 → 翻到背面看留言 → 放回树上'],
+    ['礼物兑换券', '点树下的礼物盒；再点任意处', '盒盖弹开、兑换券飞到眼前 → 放回去'],
+    ['壁炉 / 袜子 / 窗 / 猫 / 座钟', '各点一下', '添柴火变大 / 喷彩带 / 极光换色 + 雪橇飞过 / 猫呼噜抬头 / 钟响'],
+    ['落地灯', '点书架旁的落地灯，再点一次', '左边书架角亮起来、不压暗 → 再点变回暗（重新载入后还记得）'],
+    ['茶几', '点茶几，然后逐个点旋转木马、胡桃夹子、惊吓盒、水晶球、绘本', '镜头推近；木马转 + 八音盒响（留声机暂停）；胡桃夹子咔嚓；小丑弹出；水晶球暴风雪慢慢落下；绘本翻开、点右页翻页'],
+    ['留声机', '点扶手椅旁的留声机；点留声机本身；点右边、左边那摞唱片册', '镜头推近；暂停 / 接着放（从原处继续）；下一首 / 上一首（唱臂抬起换唱片），封套上的曲名跟着变'],
+    ['回全景', '在任何特写里点空白处（或点「动作 → 回到全景」）', '镜头退回全景'],
+    ['一天的光', '「日子」里依次点清晨、上午、黄昏、17:30、夜晚', '清晨窗上结霜；白天阳光斜照、地上有窗格光斑；黄昏日落；傍晚蜡烛一根根点亮；夜里极光月光'],
+    ['平安夜 / 圣诞', '点「平安夜 20:00」', '窗前 MERRY CHRISTMAS 字母旗、猫戴圣诞帽、窗外大雪；树下多一个金色大礼盒，点开是圣诞信'],
+    ['跨年烟花', '点「跨年零点 23:58」，等几秒；放烟花时点窗户', '窗外一朵朵烟花（远远的、不刺眼）；点窗户多放一朵'],
+    ['除夕 / 春节', '点「除夕 20:00」和「除夕零点」', '窗帘两边挂红灯笼；零点窗外放烟花'],
+    ['她的生日', '点「生日前一天」，再点「生日当天 21:00」→ 点茶几 → 点蛋糕', '前一天黑板写倒计时；当天黑板写生日快乐，茶几上饼干盘换成点着蜡烛的蛋糕，点它吹灭（冒爱心星光），30 秒后自己重新点着'],
+    ['音乐律动', '点「动作 → 模拟电脑在放歌」', '树灯跟着节拍轻轻亮一下（幅度很小）；10 秒后回到平常'],
+    ['暂停', '点「动作 → 模拟切到全屏程序」', '5 秒内画面定住、声音停；之后接着走'],
+    ['屏幕比例', '「屏幕大小」里逐个点', '16:10 / 4:3 构图完整；带鱼屏两侧不是大片空墙；竖屏 / 手机鼠标往左右移镜头会跟着看过去，兑换券能完整看到'],
+    ['English', '「版本 · 语言」点公开版 + English，看黑板、点礼物、点茶几上的绘本', '黑板、兑换券、绘本都是英文手写体，英文不会被从单词中间断开'],
+    ['属性栏', '「属性栏」里改树灯模式、壁炉火力、极光 / 飘雪开关、画质、音量', '改了立刻生效'],
+    ['公开版没有私人内容', '点「公开版」，看树上的照片、点礼物、翻绘本', '树上是程序画的小画；兑换券 / 绘本 / 落款都是通用文字，没有任何你们的照片和话'],
+    ['帧率', '点「动作 → 显示帧率面板」，静置 10 秒，再点个东西', '平时目标 30，有动画时 60，结束回 30'],
+  ];
+  const renderChecks = () => {
+    const el = $('checklist');
+    el.innerHTML = '';
+    let done = 0;
+    CHECKS.forEach(([title, how, ok], i) => {
+      const row = document.createElement('label');
+      row.className = 'check' + (state.checks[i] ? ' done' : '');
+      const c = document.createElement('input');
+      c.type = 'checkbox';
+      c.checked = !!state.checks[i];
+      c.onchange = () => { state.checks[i] = c.checked; save(); renderChecks(); };
+      const d = document.createElement('div');
+      d.innerHTML = `<b>${title}</b><div class="how">怎么测：${how}</div><div class="how">正常是：${ok}</div>`;
+      row.append(c, d);
+      el.appendChild(row);
+      if (state.checks[i]) done++;
+    });
+    $('progress').textContent = `${done} / ${CHECKS.length}`;
+  };
+  $('checks-reset').onclick = () => { state.checks = {}; save(); renderChecks(); };
+
+  /* —————————— 汇总 —————————— */
+  const renderAll = () => {
+    group($('editions'), EDITIONS, state.edition, async (it) => { state.edition = it.value; save(); await loadProps(); await readBirthday(); load(); });
+    group($('langs'), LANGS, state.lang, (it) => { state.lang = it.value; save(); load(); });
+    group($('screens'), SCREENS, state.screen, (it) => { state.screen = it.value; save(); renderAll(); });
+    layout();
+  };
+
+  renderChecks();
+  (async () => {
+    try { await loadProps(); } catch { toast('读不到 project.json：先关掉测试台，重新双击 测试.bat（它会先打包）'); }
+    await readBirthday();
+    load();
+  })();
+})();
+</script>
+</body>
+</html>

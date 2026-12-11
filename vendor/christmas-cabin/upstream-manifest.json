@@ -1,0 +1,1142 @@
+[
+  {
+    "path": ".gitignore",
+    "size": 360,
+    "sha256": "2c5f1a9114ab5191472011f96b226807337320f028c62a395077c1bd76098d17"
+  },
+  {
+    "path": "assets-src/polyhaven/ArmChair_01/ArmChair_01_1k.gltf",
+    "size": 2643,
+    "sha256": "91e39d5b35f36c8074b7b6432f6fd77f5f1a257c4d6af3924c0b263eb674286b"
+  },
+  {
+    "path": "assets-src/polyhaven/ArmChair_01/ArmChair_01.bin",
+    "size": 154012,
+    "sha256": "42a4206ea8bb3f7c3c1500ca3e408e084e8687cd3cc9cbf095b3344e215e0db6"
+  },
+  {
+    "path": "assets-src/polyhaven/ArmChair_01/textures/Armchair_01_arm_1k.jpg",
+    "size": 138327,
+    "sha256": "d272c68e8180f2a381314ac0cef5a9165d15d951a0558cb40a17af71cf6a51c6"
+  },
+  {
+    "path": "assets-src/polyhaven/ArmChair_01/textures/Armchair_01_diff_1k.jpg",
+    "size": 184246,
+    "sha256": "db30fc9ab61ac50c91ab7573583d2855a2910df1ecade02b89e3e8ab8d4e4c2d"
+  },
+  {
+    "path": "assets-src/polyhaven/ArmChair_01/textures/Armchair_01_nor_gl_1k.jpg",
+    "size": 289916,
+    "sha256": "f5e4a43a12e79537e53e27c2bd4c5296b3e191cd6b301afce9fafd9d38238dde"
+  },
+  {
+    "path": "assets-src/polyhaven/Lantern_01/Lantern_01_1k.gltf",
+    "size": 4866,
+    "sha256": "d3f8d7a7afec96d55d3b7f20c3e329c909d19d37047902a826bc157f77c27819"
+  },
+  {
+    "path": "assets-src/polyhaven/Lantern_01/Lantern_01.bin",
+    "size": 864852,
+    "sha256": "cb0c7eaaea361546201ba1c4324581ac7147c221851657b6e23d2f854beabe49"
+  },
+  {
+    "path": "assets-src/polyhaven/Lantern_01/textures/Lantern_01_brass_arm_1k.jpg",
+    "size": 229054,
+    "sha256": "479e7105b170713373fdcca0c2f7dcce81913990f60cd4cfba1631f80f550191"
+  },
+  {
+    "path": "assets-src/polyhaven/Lantern_01/textures/Lantern_01_brass_diff_1k.jpg",
+    "size": 140998,
+    "sha256": "d19d4c9417719a89ad824ce3a142f38f5e58c47b8640edca5eacca66918b608e"
+  },
+  {
+    "path": "assets-src/polyhaven/Lantern_01/textures/Lantern_01_brass_nor_gl_1k.jpg",
+    "size": 180646,
+    "sha256": "95f89554c659712c7591a2a3d61178c9c0c0ef2c26e133005f24e2366a10f9b8"
+  },
+  {
+    "path": "assets-src/polyhaven/standing_picture_frame_02/standing_picture_frame_02_1k.gltf",
+    "size": 6671,
+    "sha256": "72f70a0845a494ac88a85184e749a078ea0ad8155f6ccffb15c6c69477231c96"
+  },
+  {
+    "path": "assets-src/polyhaven/standing_picture_frame_02/standing_picture_frame_02.bin",
+    "size": 93648,
+    "sha256": "08ba1f8b70640b24f28dec006ed1a9f5fe3bf83d92fcad53b6836cb4478b4d08"
+  },
+  {
+    "path": "assets-src/polyhaven/standing_picture_frame_02/textures/standing_picture_frame_02_arm_1k.jpg",
+    "size": 119095,
+    "sha256": "7ab1faf79708c94e155b6919de587a983fa353236dcb2f278aa09dba45d22f17"
+  },
+  {
+    "path": "assets-src/polyhaven/standing_picture_frame_02/textures/standing_picture_frame_02_artwork_diff_1k.jpg",
+    "size": 125750,
+    "sha256": "1dcc9b70ad0a9d5dd25263652b169591b758b4248cadd76f10f4ec12235df3d7"
+  },
+  {
+    "path": "assets-src/polyhaven/standing_picture_frame_02/textures/standing_picture_frame_02_artwork_rough_1k.jpg",
+    "size": 12684,
+    "sha256": "62d875e9427f5d71f1bb4d9dc9569e34465bfd3067b8b13f5644b73e23a09fa3"
+  },
+  {
+    "path": "assets-src/polyhaven/standing_picture_frame_02/textures/standing_picture_frame_02_diff_1k.jpg",
+    "size": 166316,
+    "sha256": "9090300e8397c6ff14262276e4b162d9adfd128b785aeca255006fe06a1b2945"
+  },
+  {
+    "path": "assets-src/polyhaven/standing_picture_frame_02/textures/standing_picture_frame_02_nor_gl_1k.jpg",
+    "size": 45408,
+    "sha256": "b7547229d3cee517bd7ea91b43b8f6dfde4b96ba60d6e65b1bcaba9bfeb0ac32"
+  },
+  {
+    "path": "assets-src/polyhaven/wicker_basket_01/textures/wicker_basket_01_arm_1k.jpg",
+    "size": 874111,
+    "sha256": "5150638cbcd8f1bc07b76af3b60b31a4c5e7d38ce66ac8906b9c3192f3283b9a"
+  },
+  {
+    "path": "assets-src/polyhaven/wicker_basket_01/textures/wicker_basket_01_diff_1k.jpg",
+    "size": 679110,
+    "sha256": "15156c7855d5642f6bb594edfad5bcdcfe11f87f3e109956cb9e8fdb15fef921"
+  },
+  {
+    "path": "assets-src/polyhaven/wicker_basket_01/textures/wicker_basket_01_nor_gl_1k.jpg",
+    "size": 549218,
+    "sha256": "d06024a37ef330d05bf128b8488f72769af05e72d266ffbc810d7f09ea2b32f9"
+  },
+  {
+    "path": "assets-src/polyhaven/wicker_basket_01/wicker_basket_01_1k.gltf",
+    "size": 2792,
+    "sha256": "9ad86c33f00f46a18c9bc8bfc28c0036090ee819f7270d0028ec408512c04094"
+  },
+  {
+    "path": "assets-src/polyhaven/wicker_basket_01/wicker_basket_01.bin",
+    "size": 624920,
+    "sha256": "8e96025ffcdc64a7e75d1aa980f2491b1219912a4554272cd1e192a966c399f8"
+  },
+  {
+    "path": "assets-src/sketchfab/snowman/license.txt",
+    "size": 640,
+    "sha256": "1bb8588b4c85a8ef0ebefacc8d3498bda5c8c49c9df38369eb10b7ac4c38106d"
+  },
+  {
+    "path": "assets-src/sketchfab/snowman/scene.bin",
+    "size": 304656,
+    "sha256": "f3d6ce4d0252a5331533dce2ad7ca094d5ee6c4ba326ff09e94ebb1859b23e05"
+  },
+  {
+    "path": "assets-src/sketchfab/snowman/snowman.gltf",
+    "size": 5160,
+    "sha256": "7ca09af0f446e80b13c8f7437b6b473b6ff842b4c0998fe705c60c92ee690ff3"
+  },
+  {
+    "path": "assets-src/sketchfab/snowman/textures/snowman_baseColor_1k.jpg",
+    "size": 97814,
+    "sha256": "90cd55ff93115272a91d61641b0c898e322ed1a36e88d272c675cb13666d1f4a"
+  },
+  {
+    "path": "assets-src/sketchfab/snowman/textures/snowman_metallicRoughness_1k.jpg",
+    "size": 409221,
+    "sha256": "0c5b2a47a86344b6701dd65b1f65f22644c680d226df114d07c3a0dd4f7079ac"
+  },
+  {
+    "path": "assets-src/sketchfab/snowman/textures/snowman_normal_1k.jpg",
+    "size": 258877,
+    "sha256": "5e792eb243d50afc19e984a41da1899fde043faf9265c34feb54ee2b1423a827"
+  },
+  {
+    "path": "docs/screenshots/01-night.jpg",
+    "size": 486449,
+    "sha256": "f0eede80c3ba25627950bd13cca8e9892f040dd6e8768c81b62a7df9527ab6a6"
+  },
+  {
+    "path": "docs/screenshots/02-dusk.jpg",
+    "size": 538486,
+    "sha256": "78ece3b8ccc139f5d7c93aa94b8c565befde873b753423fed81b9eb4b309b557"
+  },
+  {
+    "path": "docs/screenshots/03-morning.jpg",
+    "size": 606876,
+    "sha256": "427008e8981ad4dbff451e7ae8f2d8e095bfa4a043bd0c186cabfdcb5df3e2e3"
+  },
+  {
+    "path": "docs/screenshots/04-table.jpg",
+    "size": 528268,
+    "sha256": "53dfc325d734cef809df64e16143fe09e201dcb9fcf0dc7f10d6a8c7c07c398b"
+  },
+  {
+    "path": "docs/screenshots/05-gramophone.jpg",
+    "size": 338572,
+    "sha256": "033d05c094fbecd6c683b0097b7bcadc4eb0c898d140727867b6303a509a13c4"
+  },
+  {
+    "path": "docs/screenshots/preview.jpg",
+    "size": 81478,
+    "sha256": "9cbc7f542fc05396a4247c2f9335171aa71391f0163be46ab8eb4fcc8f7e2add"
+  },
+  {
+    "path": "docs/个人彩蛋备料清单.md",
+    "size": 10370,
+    "sha256": "3f2cebaf9c58425894948e3978ae220eeaa89b4f91c70d8e73ce775659499e11"
+  },
+  {
+    "path": "docs/开发说明.md",
+    "size": 15988,
+    "sha256": "1db1d3f8e7c1db47b2958339ee0e5bbc0ce0c3610edc8a21fb7a532ef7feee03"
+  },
+  {
+    "path": "docs/操作清单.md",
+    "size": 18849,
+    "sha256": "b09c663583a7fdb5931bb8bd05c162cff388d1a88f7c9b71315a0ef64b89fb5d"
+  },
+  {
+    "path": "docs/设计稿-动态一天.md",
+    "size": 4140,
+    "sha256": "fa74e2b1dd6e3304bfa67da6044ff670efbfd4c4413e0876f3998160da2194af"
+  },
+  {
+    "path": "index.html",
+    "size": 476,
+    "sha256": "037ae364a784e17185481d95338a084a30c903316e7d4c1838a38264fb06e24b"
+  },
+  {
+    "path": "LICENSE",
+    "size": 1410,
+    "sha256": "bb362a36b3745e445c8c13122e78a1300b270f7ab1deea983fad2ef2401d2f21"
+  },
+  {
+    "path": "package-lock.json",
+    "size": 41706,
+    "sha256": "ead7f293fbd8b0fabb8ac8974f17eab15efe1cb3fb2d0abc1ec56e0877fb9da9"
+  },
+  {
+    "path": "package.json",
+    "size": 848,
+    "sha256": "996e8119a7c20be49dedd3171efbb7d926e1c1d2eba2109e505922aff8674800"
+  },
+  {
+    "path": "pnpm-lock.yaml",
+    "size": 23779,
+    "sha256": "ab46104bc5815cc8b8e9cd0a4f0c2de1ad8e6582bf1c18941c67846c39b50634"
+  },
+  {
+    "path": "public/audio/放音乐的地方.txt",
+    "size": 437,
+    "sha256": "3fca0c8ae06aa8af5b90c3e9abdb59c83a8a31325e58e1df41863402c0378b87"
+  },
+  {
+    "path": "public/models/ArmChair_01/Armchair_01_arm_1k.jpg",
+    "size": 138327,
+    "sha256": "d272c68e8180f2a381314ac0cef5a9165d15d951a0558cb40a17af71cf6a51c6"
+  },
+  {
+    "path": "public/models/ArmChair_01/Armchair_01_diff_1k.jpg",
+    "size": 184246,
+    "sha256": "db30fc9ab61ac50c91ab7573583d2855a2910df1ecade02b89e3e8ab8d4e4c2d"
+  },
+  {
+    "path": "public/models/ArmChair_01/Armchair_01_nor_gl_1k.jpg",
+    "size": 289916,
+    "sha256": "f5e4a43a12e79537e53e27c2bd4c5296b3e191cd6b301afce9fafd9d38238dde"
+  },
+  {
+    "path": "public/models/Lantern_01/Lantern_01_brass_arm_1k.jpg",
+    "size": 229054,
+    "sha256": "479e7105b170713373fdcca0c2f7dcce81913990f60cd4cfba1631f80f550191"
+  },
+  {
+    "path": "public/models/Lantern_01/Lantern_01_brass_diff_1k.jpg",
+    "size": 140998,
+    "sha256": "d19d4c9417719a89ad824ce3a142f38f5e58c47b8640edca5eacca66918b608e"
+  },
+  {
+    "path": "public/models/Lantern_01/Lantern_01_brass_nor_gl_1k.jpg",
+    "size": 180646,
+    "sha256": "95f89554c659712c7591a2a3d61178c9c0c0ef2c26e133005f24e2366a10f9b8"
+  },
+  {
+    "path": "public/models/snowman/snowman_baseColor_1k.jpg",
+    "size": 97814,
+    "sha256": "90cd55ff93115272a91d61641b0c898e322ed1a36e88d272c675cb13666d1f4a"
+  },
+  {
+    "path": "public/models/snowman/snowman_metallicRoughness_1k.jpg",
+    "size": 409221,
+    "sha256": "0c5b2a47a86344b6701dd65b1f65f22644c680d226df114d07c3a0dd4f7079ac"
+  },
+  {
+    "path": "public/models/snowman/snowman_normal_1k.jpg",
+    "size": 258877,
+    "sha256": "5e792eb243d50afc19e984a41da1899fde043faf9265c34feb54ee2b1423a827"
+  },
+  {
+    "path": "public/models/standing_picture_frame_02/standing_picture_frame_02_arm_1k.jpg",
+    "size": 119095,
+    "sha256": "7ab1faf79708c94e155b6919de587a983fa353236dcb2f278aa09dba45d22f17"
+  },
+  {
+    "path": "public/models/standing_picture_frame_02/standing_picture_frame_02_diff_1k.jpg",
+    "size": 166316,
+    "sha256": "9090300e8397c6ff14262276e4b162d9adfd128b785aeca255006fe06a1b2945"
+  },
+  {
+    "path": "public/models/standing_picture_frame_02/standing_picture_frame_02_nor_gl_1k.jpg",
+    "size": 45408,
+    "sha256": "b7547229d3cee517bd7ea91b43b8f6dfde4b96ba60d6e65b1bcaba9bfeb0ac32"
+  },
+  {
+    "path": "public/models/wicker_basket_01/wicker_basket_01_arm_1k.jpg",
+    "size": 874111,
+    "sha256": "5150638cbcd8f1bc07b76af3b60b31a4c5e7d38ce66ac8906b9c3192f3283b9a"
+  },
+  {
+    "path": "public/models/wicker_basket_01/wicker_basket_01_diff_1k.jpg",
+    "size": 679110,
+    "sha256": "15156c7855d5642f6bb594edfad5bcdcfe11f87f3e109956cb9e8fdb15fef921"
+  },
+  {
+    "path": "public/models/wicker_basket_01/wicker_basket_01_nor_gl_1k.jpg",
+    "size": 549218,
+    "sha256": "d06024a37ef330d05bf128b8488f72769af05e72d266ffbc810d7f09ea2b32f9"
+  },
+  {
+    "path": "public/models/来源与许可.txt",
+    "size": 1198,
+    "sha256": "1a2bf23d8b4995a19953b6e8b5f52be9d3c70ef2e83a2a8e760b7cc581a20041"
+  },
+  {
+    "path": "public/personal.js",
+    "size": 10791,
+    "sha256": "788c7ac61b77dbee85527842423c157e08e7f8dccb3e29616d0b9f6e981c55a7"
+  },
+  {
+    "path": "public/photos/放照片的地方.txt",
+    "size": 250,
+    "sha256": "4e95c4c21478e036699b5eeb0936544729789e4c5dadb1b681642e805294119d"
+  },
+  {
+    "path": "public/preview.jpg",
+    "size": 81478,
+    "sha256": "9cbc7f542fc05396a4247c2f9335171aa71391f0163be46ab8eb4fcc8f7e2add"
+  },
+  {
+    "path": "public/project.json",
+    "size": 13170,
+    "sha256": "72fcde3c8e9e9db83c9c6f1c0abb527a5134783e0c7a009bc31038f546b477ec"
+  },
+  {
+    "path": "public/sounds/ambience/fire-pops.mp3",
+    "size": 42945,
+    "sha256": "22d1f7c6eb11b4622119c271ff8cf145e9f65a03d4cefe5c33a05578969f283e"
+  },
+  {
+    "path": "public/sounds/ambience/fire.mp3",
+    "size": 410331,
+    "sha256": "0a002e6ea177ce9532edfcbe004667722708dd45966043facc2fb4c7b9dcbd99"
+  },
+  {
+    "path": "public/sounds/ambience/wind.mp3",
+    "size": 912816,
+    "sha256": "ee528b7bfa3b38ec5f6e814ee085afe6bd1f8c36b7ec4959fa82dc96a1f21562"
+  },
+  {
+    "path": "public/sounds/records/away-in-a-manger.mp3",
+    "size": 3250347,
+    "sha256": "e700baf0e9f0ccf8d76e79237f1ff7b947804007b5a07af078da70f6d49dcd21"
+  },
+  {
+    "path": "public/sounds/records/crackle.mp3",
+    "size": 168480,
+    "sha256": "ca61c299c24604a0463738eeb3b118d039319a41d89c71933a9dcba8fb89e060"
+  },
+  {
+    "path": "public/sounds/records/first-noel.mp3",
+    "size": 5341798,
+    "sha256": "4ff6b5c062c76f94f7d7f732622607ecac7e3713ad1eae4ed94bff46380a958c"
+  },
+  {
+    "path": "public/sounds/records/jingle-bells-calm.mp3",
+    "size": 2273280,
+    "sha256": "c6482b6a34da3ad08bd9fd4571178a0884fe25ac84ed4d6da364e6021d88218b"
+  },
+  {
+    "path": "public/sounds/records/jingle-bells.mp3",
+    "size": 3313705,
+    "sha256": "0f0eacfd12edef725f8ca4a6a0cb3907ae7ecdce4218cbf6b490f961891a4c8e"
+  },
+  {
+    "path": "public/sounds/records/midnight-clear.mp3",
+    "size": 4249391,
+    "sha256": "f784e83793499fcacbfab7249e1e340c78e64beb8f714d162d2388b3e4be2430"
+  },
+  {
+    "path": "public/sounds/records/musicbox.mp3",
+    "size": 743967,
+    "sha256": "81bf53c2f88d1d1b024084330763bae967b33598eef75544981fb80edd8e3ccb"
+  },
+  {
+    "path": "public/sounds/records/o-holy-night-calm.mp3",
+    "size": 3874481,
+    "sha256": "d255e3d640b8d8726186a628cf000399e258901baa21993083e0ae30b31a2245"
+  },
+  {
+    "path": "public/sounds/records/o-holy-night.mp3",
+    "size": 4036583,
+    "sha256": "40af29a5229f9cef1b0979b7224aba6efc3fea1dc93bd75e1ee2b5ed44a4fc86"
+  },
+  {
+    "path": "public/sounds/records/silent-night.mp3",
+    "size": 6908517,
+    "sha256": "243ee0a48fd2d196b908f5e410243bbcbbd427884f3fcca33f3629c007ce60e6"
+  },
+  {
+    "path": "public/sounds/records/silent-nights-band.mp3",
+    "size": 2594690,
+    "sha256": "0af672494480552c279cfe11bc9dea8d8bba0a731c6a4abb22635c7b6c423e02"
+  },
+  {
+    "path": "public/sounds/records/sugar-plum.mp3",
+    "size": 1918014,
+    "sha256": "ad1d62dce4200a85b0778e8863d63736ba054a3329a6ec62f22a0c12476f1ea8"
+  },
+  {
+    "path": "public/sounds/records/waltz-of-the-flowers.mp3",
+    "size": 6391849,
+    "sha256": "4c0721d6691662bec6828939c2b5a0f17c1ee886a2041a9423f247a5cd74c242"
+  },
+  {
+    "path": "public/sounds/records/we-wish-you.mp3",
+    "size": 3364408,
+    "sha256": "5df67cd23841d3f74b3ac5ba2c54496ed730037890347de2f4a492d5db2016eb"
+  },
+  {
+    "path": "public/sounds/sfx/bells.mp3",
+    "size": 104489,
+    "sha256": "f52e1eab1f4275e1f32054c41765d66219fc628f3e49efe7af2e0b865e3fb731"
+  },
+  {
+    "path": "public/sounds/sfx/boing.mp3",
+    "size": 15987,
+    "sha256": "5c281d2b4b2a43113da4bc16672c1f07ce7f56ec890556b11607c93cacfb8ac5"
+  },
+  {
+    "path": "public/sounds/sfx/chime.mp3",
+    "size": 11912,
+    "sha256": "99b3916986cdfc8dacc6ff97e7376939d081dddba2c7505946630b0732b32d01"
+  },
+  {
+    "path": "public/sounds/sfx/clock.mp3",
+    "size": 47334,
+    "sha256": "aafcb70a9782b9b32a54cb8931c17b77e962f076446c7e26d719a02c73efe1c5"
+  },
+  {
+    "path": "public/sounds/sfx/crack.mp3",
+    "size": 4075,
+    "sha256": "c4a622107d3e5635c782f60ecaaf4148016413bd8fed51536cb0a4c90396e072"
+  },
+  {
+    "path": "public/sounds/sfx/crank.mp3",
+    "size": 17241,
+    "sha256": "bdfffbc15a7ef055d46ecbae473bfd966f11d02c0b2d2c77f4fa6b0788a70a71"
+  },
+  {
+    "path": "public/sounds/sfx/flip.mp3",
+    "size": 5642,
+    "sha256": "f60aab76df80219898a23db930721bf3e50c760349fced722727e8cec7765bd0"
+  },
+  {
+    "path": "public/sounds/sfx/globe-chime.mp3",
+    "size": 94354,
+    "sha256": "d31d47ef91a0afe41ee1911b9094f1406ce2fc88e1ff3f97050d380835628f94"
+  },
+  {
+    "path": "public/sounds/sfx/lamp-off.mp3",
+    "size": 3762,
+    "sha256": "016d47ce7c22da879e2bc4f01ab63e47c31578293381c7e91282de3236ae2505"
+  },
+  {
+    "path": "public/sounds/sfx/lamp-on.mp3",
+    "size": 3762,
+    "sha256": "313329cc157847135906e4f0d4a24738fc2a0a5d059323230c9a7c5785d4effe"
+  },
+  {
+    "path": "public/sounds/sfx/lid.mp3",
+    "size": 5016,
+    "sha256": "8c372d2ac123c94119d508103896590820a29d45b38caf839b8b33f9e0e2a834"
+  },
+  {
+    "path": "public/sounds/sfx/magic.mp3",
+    "size": 23510,
+    "sha256": "ef348dfb845744eaa174eff64ccf67b3436cb14e843a5327b3df1c706d6b59d6"
+  },
+  {
+    "path": "public/sounds/sfx/move.mp3",
+    "size": 16300,
+    "sha256": "ae534c7b9b46ed2000324cdc7a66a54e39834d02a263ee1c6d65c5934576dd37"
+  },
+  {
+    "path": "public/sounds/sfx/needle.mp3",
+    "size": 5956,
+    "sha256": "51be1ece1402404dcd1afc40a5c23ba8f0f5eec78eaaa70b5321e7d43fad0651"
+  },
+  {
+    "path": "public/sounds/sfx/page.mp3",
+    "size": 9718,
+    "sha256": "57e1eeedd4bee18dbbc5a21ac6c482ace91df88d14639d96336048270044ebec"
+  },
+  {
+    "path": "public/sounds/sfx/plush.mp3",
+    "size": 8464,
+    "sha256": "02de9ba2f29a47f2aa61f0e2e42557e6e23c7c4e23b42bb655257a5b4892d6dd"
+  },
+  {
+    "path": "public/sounds/sfx/pop.mp3",
+    "size": 6269,
+    "sha256": "2edc3e7d20e1cbf17d69a4f470626ccf78105423b511b1fcee3279a4137d1117"
+  },
+  {
+    "path": "public/sounds/sfx/purr.mp3",
+    "size": 117865,
+    "sha256": "f7e9c6a750af38de74f00df0613b59cddb178bbe0f2d5cece4143e1d31e0f461"
+  },
+  {
+    "path": "public/sounds/sfx/tap.mp3",
+    "size": 5016,
+    "sha256": "a68856dc7c914748c779a4b5e09201ba3de1715c73865f4743d6f96094d17f1f"
+  },
+  {
+    "path": "public/sounds/sfx/tick.mp3",
+    "size": 2508,
+    "sha256": "6ef607648c4f58121fdbd374835c913a0b5d10eded6cff36a1de2e5f8d6ab073"
+  },
+  {
+    "path": "public/sounds/sfx/whoosh.mp3",
+    "size": 23197,
+    "sha256": "30e0cab51b665e8a223e54871d35b052e31e5e7d4ebcd2d2179d1ee68a4b54ea"
+  },
+  {
+    "path": "public/sounds/来源与许可.txt",
+    "size": 3824,
+    "sha256": "87abeec035732c52bd472987c3f0ce5b69650da2b2bd3944f62007e618e1a8a5"
+  },
+  {
+    "path": "public/textures/painting.jpg",
+    "size": 878441,
+    "sha256": "eec6174ff9ea3c484342695780c48b3bfc88f3402a3366b471ed299e996b1ec0"
+  },
+  {
+    "path": "public/textures/rug.jpg",
+    "size": 947738,
+    "sha256": "e1e1984f7c77276c070b5c9752f4023c0516371a5866eb750a3d02222447c6ba"
+  },
+  {
+    "path": "public/textures/来源.txt",
+    "size": 205,
+    "sha256": "26f5bc78e881f7dbf9d767f713263e6a8cf9bb25d0f03d1010ab921ef2fc4913"
+  },
+  {
+    "path": "README.md",
+    "size": 7005,
+    "sha256": "3af2e46b9fd38358c867c34bf906dc1bb6445f1859f913c8abe63a99011eae02"
+  },
+  {
+    "path": "scripts/build-gift.mjs",
+    "size": 2571,
+    "sha256": "83a1517e4ca585b5d4dbdc0da74372f08b3c2f4db25cd8066fa9ff83b837ed82"
+  },
+  {
+    "path": "scripts/check-dist.mjs",
+    "size": 13854,
+    "sha256": "14b64a2b381281659efa3f4f8298132b414f4ae599833003fdd2128ebc60dc80"
+  },
+  {
+    "path": "scripts/gen-project.mjs",
+    "size": 8720,
+    "sha256": "237e0792275a247982ab411a25cc08765f746fd34438006e648fbc3baf866742"
+  },
+  {
+    "path": "scripts/import-polyhaven.mjs",
+    "size": 8380,
+    "sha256": "65f7347be4223193d45490aaa44e74a8292c7ff809f36eda0013f674aeb5b327"
+  },
+  {
+    "path": "scripts/tester/index.html",
+    "size": 25557,
+    "sha256": "d94fa7ed5c50c2aca88ea95438c1a78627ee3c8469d57590bc3e53c85c983a42"
+  },
+  {
+    "path": "scripts/tester/server.mjs",
+    "size": 3961,
+    "sha256": "263ae9add9e4f0d32a63339ed0646cfd863e3d131ee556dd47f42c816a35ba73"
+  },
+  {
+    "path": "scripts/verify/audit.mjs",
+    "size": 13809,
+    "sha256": "ad0f2b49fb7157e24eacdbcad601b60fe6b8da36ded8512b828c3ba53a49a5e9"
+  },
+  {
+    "path": "scripts/verify/content.mjs",
+    "size": 2786,
+    "sha256": "59de1ff5149103aaea6448ded1d9afc244b19063ccbe69e590523516ad5b4ed6"
+  },
+  {
+    "path": "scripts/verify/cost2.mjs",
+    "size": 2052,
+    "sha256": "01d20978be65063b14754557e0f737d7ae2be14636e12ff2ed67546799fd6dde"
+  },
+  {
+    "path": "scripts/verify/crop.mjs",
+    "size": 802,
+    "sha256": "36d558fbfbb2a67d01ce0f83cb8ad51ff8c677abfec65d698532434632de6804"
+  },
+  {
+    "path": "scripts/verify/design-day.mjs",
+    "size": 5102,
+    "sha256": "20766bdc3c74c60a1908a2678fe33025e56a0bd13e9efdc61dd6a75e4a99990e"
+  },
+  {
+    "path": "scripts/verify/detail.mjs",
+    "size": 2771,
+    "sha256": "65801cafa3ba905bec95872e8a2fb5970471508d23aa5753960c9b6fa9e8133f"
+  },
+  {
+    "path": "scripts/verify/flames.mjs",
+    "size": 1045,
+    "sha256": "d8f6434344d8c83773e11c3b1925454ca2ff18bb1114db76c12b2c3530746246"
+  },
+  {
+    "path": "scripts/verify/grid.mjs",
+    "size": 1022,
+    "sha256": "034d714cb7125f7cc7eebe4c989359bcf75614cee86efb4bbc7f4d13c145f89e"
+  },
+  {
+    "path": "scripts/verify/interact.mjs",
+    "size": 4796,
+    "sha256": "d331670ca7f5ae42be1263591324c6478c26d52bc39a8c15e99d46b90fe441fa"
+  },
+  {
+    "path": "scripts/verify/jackshot.mjs",
+    "size": 1672,
+    "sha256": "05147e3a2586c95e2353caac84dd9bea8833b3dc2ff0dac6dd74f8a59e2d5b21"
+  },
+  {
+    "path": "scripts/verify/leak.mjs",
+    "size": 1481,
+    "sha256": "c13a81d30e369a7802b665ac984deb78013cfc4d6c7eb0717a944308e9838feb"
+  },
+  {
+    "path": "scripts/verify/leftcheck.mjs",
+    "size": 4012,
+    "sha256": "1e39cfbbba4bbc120be2a0137c56515c07f60e2659f1f7fdafa141c3fee20a30"
+  },
+  {
+    "path": "scripts/verify/lum.mjs",
+    "size": 1449,
+    "sha256": "f822d429a31d3f8221d3edd330ff37e2cce886c0f694815e94084f6c68301bca"
+  },
+  {
+    "path": "scripts/verify/overlap.mjs",
+    "size": 2911,
+    "sha256": "4a5a2f1558dab02effcd6eec844112fef46e9d830d354781c5093f5d931b4803"
+  },
+  {
+    "path": "scripts/verify/peek2.mjs",
+    "size": 2103,
+    "sha256": "b178897a20604d6eb6df48cc5310f52d224d444c4807362cd9909b7af691a405"
+  },
+  {
+    "path": "scripts/verify/polish1.mjs",
+    "size": 5325,
+    "sha256": "effa2c01c83ad5b0b491bbbbf809fcba5d1d97639b6922b7a250d6281b78e8cf"
+  },
+  {
+    "path": "scripts/verify/progchk.mjs",
+    "size": 1585,
+    "sha256": "9cb24d6ef9f9aa6ff07ca1d053b2de39e4fc8c8847c0953353234d315b4880b1"
+  },
+  {
+    "path": "scripts/verify/proto.mjs",
+    "size": 4424,
+    "sha256": "72ae9228fe79d8070cbc166589b6c9484eaf9838cdd0589078d6388e471cb889"
+  },
+  {
+    "path": "scripts/verify/sheet2.mjs",
+    "size": 827,
+    "sha256": "691af323f5d5a994cfdbd13b32244cf63094ed9426d1b0f4012cb9bc1530e4a3"
+  },
+  {
+    "path": "scripts/verify/sleigh.mjs",
+    "size": 1641,
+    "sha256": "8e15006795a01231fede6d32361921bdcd7946b41032ebf9092b12c92652522b"
+  },
+  {
+    "path": "scripts/verify/startup.mjs",
+    "size": 1052,
+    "sha256": "acf04335c6d126b27dc99bef6c46b7f5a8f5963c98b61fbba5c067950ea54cee"
+  },
+  {
+    "path": "scripts/verify/startup2.mjs",
+    "size": 1528,
+    "sha256": "c9687d3c4bb0737a5b800a6e454fcbe58d136c79df5b7f985f8b24bcb74b4279"
+  },
+  {
+    "path": "scripts/verify/times.mjs",
+    "size": 1592,
+    "sha256": "a2ac942ca529cc9e6c26d340be04a108856aacb55c293058f81bbbb152d7e79f"
+  },
+  {
+    "path": "scripts/verify/xmas.mjs",
+    "size": 2890,
+    "sha256": "0da3766389348825b5152cb4d6ecb3ef91eb9940286ac167ce52fd75fe348a08"
+  },
+  {
+    "path": "scripts/verify/zeronorm.mjs",
+    "size": 1391,
+    "sha256": "e446e8cb27b3225ad5d30825d80c63894ec6e64257de2e758943314d1efeebf2"
+  },
+  {
+    "path": "src/app/Animator.ts",
+    "size": 3014,
+    "sha256": "a4875e69afd6c7dfa1eaf2babb3e026bc1dcca00c5574d0770675938b3ad5975"
+  },
+  {
+    "path": "src/app/App.ts",
+    "size": 16942,
+    "sha256": "91785374bc944db6efff5a966ad5a55282c144f764ae682d46d322f54581a2f4"
+  },
+  {
+    "path": "src/app/audioReactive.ts",
+    "size": 1569,
+    "sha256": "db9121c1eb55766944b1c10241bcc1b4b0d131114a66b5ade8b987be05ba07bf"
+  },
+  {
+    "path": "src/app/AutoQuality.ts",
+    "size": 2818,
+    "sha256": "346e53e55d44cf61549a16b06408588ccb04bae5b87c4901212730918ce0e9e2"
+  },
+  {
+    "path": "src/app/calendar.ts",
+    "size": 7049,
+    "sha256": "f809d4cb8292ba44bb2d0b53367cbd714bc64e008eeb473fafa98cd491f0d8ad"
+  },
+  {
+    "path": "src/app/daylight.ts",
+    "size": 15049,
+    "sha256": "ce18376a011cea9445112447106449bb037c74e982ad5bb0ff3ddbb655e6c894"
+  },
+  {
+    "path": "src/app/FrameScheduler.ts",
+    "size": 4236,
+    "sha256": "4d2d72bb3b14098bad4c1d3b8d7ef755665d7ff9bbbc878b6854e8d55fc3e7d5"
+  },
+  {
+    "path": "src/app/i18n.ts",
+    "size": 5944,
+    "sha256": "c1b9d9550043e48b357ff19a7d0e71249015bba76c4c534d09d088aff4194ca0"
+  },
+  {
+    "path": "src/app/RenderPipeline.ts",
+    "size": 8976,
+    "sha256": "d5ad12c3bcc622a14ac410863321e6c6f991b85a5485a649c7e6265340ce2480"
+  },
+  {
+    "path": "src/app/settings.ts",
+    "size": 4349,
+    "sha256": "b0a65ef1227ac60edad96defcc13ba35f9b79381429dfa3e18f801e297dacef3"
+  },
+  {
+    "path": "src/app/SunShafts.ts",
+    "size": 6688,
+    "sha256": "6a6b48385950e59bbc2672b8200a4857a82f8fa0a841ac1f9360e74e17d8d731"
+  },
+  {
+    "path": "src/app/wallpaperBridge.ts",
+    "size": 7284,
+    "sha256": "6e89426d86d4120c6f1aac0a7fed6234687373afd6c9d9a6ac3410a728f649c4"
+  },
+  {
+    "path": "src/audio/AudioEngine.ts",
+    "size": 25231,
+    "sha256": "0b6e25a45e3997ac2ee47c4c0e6ecf35d4a848cb239dcfd2a35adf15a3699eee"
+  },
+  {
+    "path": "src/audio/systemAudio.ts",
+    "size": 8851,
+    "sha256": "9dbb944ece552c837e71b6621682b515428bbf21ddad2345aa165c77a6c19d8b"
+  },
+  {
+    "path": "src/config/layout.ts",
+    "size": 9108,
+    "sha256": "0f68a0e91873e6f9ce1a932b28ce663bd9bfa28234044cbdaf4e61c936a542a7"
+  },
+  {
+    "path": "src/config/palette.ts",
+    "size": 735,
+    "sha256": "b000a28367b3e95dd08ae05688bcca70ffd38cafc5852bcdcaf76adfe643fc79"
+  },
+  {
+    "path": "src/config/personal.ts",
+    "size": 14035,
+    "sha256": "dfbf2a85e4f42bbfcbb2362349dc461cafdcdffea96dd9eec5c07df39af79918"
+  },
+  {
+    "path": "src/effects/CursorTrail.ts",
+    "size": 6147,
+    "sha256": "5dc0a5562678134cfe70d41234b605d3ebee0cc67b00f7de5f27fdfafd0d1f1d"
+  },
+  {
+    "path": "src/effects/Particles.ts",
+    "size": 10091,
+    "sha256": "f84ef39c6073003b085197e6b94b031bd1d58c19eb8dac267cb44ff9c666ee9e"
+  },
+  {
+    "path": "src/interaction/CameraRig.ts",
+    "size": 7855,
+    "sha256": "6fdc7100b60e75fac7bd8452b4f91c646426f98fecbbadba63c8956f27f61a35"
+  },
+  {
+    "path": "src/interaction/HoverGlint.ts",
+    "size": 1813,
+    "sha256": "9a95cd9c9204396973a5c947cb38199acfc771c9b76f055eb70f1f5facf35ec4"
+  },
+  {
+    "path": "src/interaction/Interaction.ts",
+    "size": 6401,
+    "sha256": "a4464d35efdd8fde7298398f4d3955a1548d6dd518b61d8dd94cc75958af65c4"
+  },
+  {
+    "path": "src/main.ts",
+    "size": 336,
+    "sha256": "3b72dd6959dc0149aedd105e8a08076bbccd8ae77e37bae7fbdf7e48f33eaa1a"
+  },
+  {
+    "path": "src/models/data/ArmChair_01.ts",
+    "size": 110831,
+    "sha256": "fae79b955f8f2e8eb606da95233849be8a060f8a25a0d8e7bbabf2b0891b13ca"
+  },
+  {
+    "path": "src/models/data/Lantern_01.ts",
+    "size": 630614,
+    "sha256": "47f63a87cecccef2156863a78d37844b9947f352a6d00786fc4bd42f8341c4b6"
+  },
+  {
+    "path": "src/models/data/snowman.ts",
+    "size": 196755,
+    "sha256": "6838f8eb91a834e6c2cc6520915e01307881cf93a2e305202c7a07b2aac4fd94"
+  },
+  {
+    "path": "src/models/data/standing_picture_frame_02.ts",
+    "size": 66688,
+    "sha256": "95331d32be1a95ccf62dea2532946aff77397000dafbaf23c3c6006b9e4ebb34"
+  },
+  {
+    "path": "src/models/data/wicker_basket_01.ts",
+    "size": 445041,
+    "sha256": "27901523f88e0e54fa0bb09efd313dc1274948ea69730a423a228f84d1606c03"
+  },
+  {
+    "path": "src/models/polyhaven.ts",
+    "size": 5500,
+    "sha256": "86db9ce75537a3711a088eb9104d085729cbceda789a776904e1e0b5724805cd"
+  },
+  {
+    "path": "src/scene/ArchedWindow.ts",
+    "size": 36540,
+    "sha256": "978e8ddf33ceff0f893d4f1b25a62086704fae2f446eac69530d4187cf771e10"
+  },
+  {
+    "path": "src/scene/Bookshelf.ts",
+    "size": 10711,
+    "sha256": "0d391fd2e2aeb9142accbf2215e647612dd73e8905fd5bea7e937722b357e15b"
+  },
+  {
+    "path": "src/scene/Candle.ts",
+    "size": 4273,
+    "sha256": "512bc99491abc7125f8d94c55458519bcf0ac3c98c3f5a1506c40308bbc0a7f3"
+  },
+  {
+    "path": "src/scene/ceilingGlow.ts",
+    "size": 1440,
+    "sha256": "a24ef5f77f35f47a06cc0340d81778caade523973609345da21c2056b171a70e"
+  },
+  {
+    "path": "src/scene/ChristmasTree.ts",
+    "size": 18619,
+    "sha256": "2600f7c79d5aaca0193d6c3b2ce3e912d93d4d5daaa9debc6fd9598934dca1cc"
+  },
+  {
+    "path": "src/scene/CoffeeTable.ts",
+    "size": 13823,
+    "sha256": "42d2bbf218c718696bbc777453c269b03c94f14f4383e66a52d032c5bc1f88ad"
+  },
+  {
+    "path": "src/scene/Curtains.ts",
+    "size": 7111,
+    "sha256": "fc9f2d37d9d38179a7574773b1eacaac60209b657c1d561bc3ada678dc50a7e1"
+  },
+  {
+    "path": "src/scene/DustMotes.ts",
+    "size": 3327,
+    "sha256": "7816f4f1cec81537aa276118a97398279629c3d496701b8d0d4cd0674f3969b5"
+  },
+  {
+    "path": "src/scene/Fire.ts",
+    "size": 14276,
+    "sha256": "f3d6d37070d04dfe87a637dccb21dd75174972df17a8c67eda545993206cff28"
+  },
+  {
+    "path": "src/scene/Fireplace.ts",
+    "size": 18998,
+    "sha256": "5eb068685d10d83d0d3dc54ba3d1f886fbfa0ecd2325c0e764dfa1d397be36ea"
+  },
+  {
+    "path": "src/scene/Fireworks.ts",
+    "size": 6800,
+    "sha256": "a1c3f1e3f9bd9c000881a5b4a1d094df2716f8a59e06c51ddc40de0c0f2760c1"
+  },
+  {
+    "path": "src/scene/FloorLamp.ts",
+    "size": 5176,
+    "sha256": "0057f7968078c0e11514c597f7785e60ca84b89528d427e012a107c888a28a7c"
+  },
+  {
+    "path": "src/scene/Foliage.ts",
+    "size": 10154,
+    "sha256": "a545b96e37b55fb833c60c3aa7989accc0ae4eca891b437c5c95966389b761ee"
+  },
+  {
+    "path": "src/scene/fur.ts",
+    "size": 6250,
+    "sha256": "97dd034786b26c9d46d2963b02e2e74f27ea8c8860141d34325d681981defdb1"
+  },
+  {
+    "path": "src/scene/helpers.ts",
+    "size": 9030,
+    "sha256": "f18e4769ce095e4477587a0997390c80ce4425056912ccc230c045b86147adf0"
+  },
+  {
+    "path": "src/scene/Lighting.ts",
+    "size": 3443,
+    "sha256": "ff0435da816a304c73f22c4d8cfe7e5d1080ae55da5057c1ef69cfc97a8657b9"
+  },
+  {
+    "path": "src/scene/MantelClock.ts",
+    "size": 6343,
+    "sha256": "103bb664daf2ff0438bbd8a47b229fd991bbb3546a24864200ccb5c6a7a91b53"
+  },
+  {
+    "path": "src/scene/materials.ts",
+    "size": 3000,
+    "sha256": "432a7034abc495925dff47319caeaaaff1e19f0b0d8ad593432e44a8519eaa37"
+  },
+  {
+    "path": "src/scene/mergeStatic.ts",
+    "size": 5410,
+    "sha256": "e245b17ef9ecac2f9433f82c65d0c1e399ef69baa71b771ec55e78680287535b"
+  },
+  {
+    "path": "src/scene/Painting.ts",
+    "size": 12866,
+    "sha256": "8e286b348837f484b4e897b7e532e3e7d55e432ef73aefe37ab159c4837e8a98"
+  },
+  {
+    "path": "src/scene/Presents.ts",
+    "size": 14958,
+    "sha256": "d01583b287cab2f11021e7ecee6521d9f96fca667befa2586c588776f80daa85"
+  },
+  {
+    "path": "src/scene/props/BirthdayCake.ts",
+    "size": 11709,
+    "sha256": "7c537393aec01d5281e97886eee1d2e767c41a51d25e5d38b94de4ea742c3868"
+  },
+  {
+    "path": "src/scene/props/Carousel.ts",
+    "size": 7840,
+    "sha256": "e86af0e9425f902301fdbdf64c71d6c0732aa7f6d5b25faa51d8ba48ffa9bd6f"
+  },
+  {
+    "path": "src/scene/props/carouselHorse.ts",
+    "size": 6536,
+    "sha256": "5c29e327f4f556edd0d43d4c6b3a00837b327418305eebf16a5cf7eae2be18c9"
+  },
+  {
+    "path": "src/scene/props/Chalkboard.ts",
+    "size": 11480,
+    "sha256": "b23f70faf23bf4a583be4ea261db87510295b8d4ff0669b69b952509a2b40755"
+  },
+  {
+    "path": "src/scene/props/Decor.ts",
+    "size": 16171,
+    "sha256": "eef73dbaaa44e3ee18cac6e53438704057404a047c2fc004507b2f2f0c31ad06"
+  },
+  {
+    "path": "src/scene/props/FloorCorner.ts",
+    "size": 3262,
+    "sha256": "a0026f084dd64b9df14f90b55daa4aff3dccedabb7c94b28c2dac2dc5f188899"
+  },
+  {
+    "path": "src/scene/props/Gramophone.ts",
+    "size": 23217,
+    "sha256": "5458185780c240e2bc8adda28a378421f2a1d9773c64c07abfee70730925e199"
+  },
+  {
+    "path": "src/scene/props/HearthCorner.ts",
+    "size": 31669,
+    "sha256": "7dc82b91f51fccf4803c56985f1247b51d0b74cc1d5f3aefa5e2eb2990981bc7"
+  },
+  {
+    "path": "src/scene/props/HolidayDecor.ts",
+    "size": 6660,
+    "sha256": "3f52f64a059861cad484ee6bad0d9a22d607a3a8888874c7e2548c018ab62dba"
+  },
+  {
+    "path": "src/scene/props/JackInBox.ts",
+    "size": 18857,
+    "sha256": "148d0a51a2f2b012d296b21fb8612ee4ed0218e13c9f4b9cfe767bafbae5add2"
+  },
+  {
+    "path": "src/scene/props/Midground.ts",
+    "size": 11473,
+    "sha256": "d25daccfcf3f52be514a36e0e5908306a22b02281374a6b0ff4b4a4fc01a51e9"
+  },
+  {
+    "path": "src/scene/props/Nutcracker.ts",
+    "size": 12684,
+    "sha256": "de06c3bbf192568995751a75258e06884090a684d5e9168fd3433e4f316561cf"
+  },
+  {
+    "path": "src/scene/props/Polaroids.ts",
+    "size": 11097,
+    "sha256": "c22673167dce35cbe5b8143eb4810d4320c5634403ec9e8e2ede32611680dd0a"
+  },
+  {
+    "path": "src/scene/props/PopupBook.ts",
+    "size": 11480,
+    "sha256": "8c65a59c7898479464200db07606cf8886199068169e508b360f7248c094e898"
+  },
+  {
+    "path": "src/scene/props/ReadingCard.ts",
+    "size": 6941,
+    "sha256": "b559b4bf78f244455b59c6778c8777c06f7a48897abca45827341dfbd1c039d0"
+  },
+  {
+    "path": "src/scene/props/ShelfCorner.ts",
+    "size": 32318,
+    "sha256": "3c3f281a6e558fdbb6da3f720e477f941f0c527df5fb4653d20fbc0cb092780a"
+  },
+  {
+    "path": "src/scene/props/SleepingCat.ts",
+    "size": 15420,
+    "sha256": "692a69a4bdf0a68b49d58aa0fc3ec06396cb247767340bb0177ae9f1e123488c"
+  },
+  {
+    "path": "src/scene/props/SnowGlobe.ts",
+    "size": 35275,
+    "sha256": "96b465da1546ca57c4a65b12055571efcf8fab69a357655870214763cb33bf6a"
+  },
+  {
+    "path": "src/scene/props/Snowman.ts",
+    "size": 6631,
+    "sha256": "fef6dd2ca200ceb6b0836085f7516f1b154eda3f383072f524088c6aa12fdbd0"
+  },
+  {
+    "path": "src/scene/ribbon.ts",
+    "size": 2624,
+    "sha256": "715da25132c79f1b7e6035b2936bb094e3ebbd8a001fec69487b477b5f8da9d3"
+  },
+  {
+    "path": "src/scene/Room.ts",
+    "size": 8124,
+    "sha256": "bddb9bfd8091b6c9a6f5527628de034b022daee40f763c34fb7f14c55af92e35"
+  },
+  {
+    "path": "src/scene/Rug.ts",
+    "size": 6922,
+    "sha256": "f40bc9bc3ec68f7dd9ce9d2c148191ffe783301bbff8a6d1f2c68624b9dbb1ce"
+  },
+  {
+    "path": "src/scene/Sunlight.ts",
+    "size": 6169,
+    "sha256": "f0a4b9d00bf93ee15cad40fbf349ac6362e4b7b5297f98f5c542430fe8129636"
+  },
+  {
+    "path": "src/scene/WallGarland.ts",
+    "size": 8096,
+    "sha256": "f510cb4728faa62b57dfa201fe8ebd05b69ef0c43805e2d3458250f975fa2a30"
+  },
+  {
+    "path": "src/scene/WallSconces.ts",
+    "size": 5140,
+    "sha256": "6ba00eee3beea6ae257158e79fb45c16efba546f5fe66a564ffeaa51952f90e0"
+  },
+  {
+    "path": "src/shaders/common.ts",
+    "size": 1647,
+    "sha256": "f563de17dbbdb9ca6f90f448ddf1eb423559be1bac7de2eefc46c3a3dd1c2802"
+  },
+  {
+    "path": "src/textures/cards.ts",
+    "size": 6334,
+    "sha256": "0aa1ba329744f5d98dc4a0cbe750d92e8ff48a6b0bc3751e0de24f9d10f24562"
+  },
+  {
+    "path": "src/textures/localImage.ts",
+    "size": 2557,
+    "sha256": "25a8ff6ac6e260d742f2d134bd1fd0121d62add9963d5f88f0bdbf318445ffa8"
+  },
+  {
+    "path": "src/textures/plush.ts",
+    "size": 10204,
+    "sha256": "feea356f9a1fd15e2a9b3f5fce7035c570beef6ab163da35f721c1769795d3a6"
+  },
+  {
+    "path": "src/textures/procedural.ts",
+    "size": 52608,
+    "sha256": "aa393cfc2b494e82a194d901bad169f76bbcffdcff96ca98d09978830d0888de"
+  },
+  {
+    "path": "src/textures/romance.ts",
+    "size": 34190,
+    "sha256": "556c8954f79ceaf407b481fde01f27d51b5a855216b79a4ebea136d6ba548df9"
+  },
+  {
+    "path": "src/textures/tableware.ts",
+    "size": 17750,
+    "sha256": "2c152c52467d913ad86e209bf23418968297d8de8135805d3319391b0bd25454"
+  },
+  {
+    "path": "src/textures/toys.ts",
+    "size": 8140,
+    "sha256": "2eef797a7c597d0152156fd673be3712d08cc5a573b4b7a0de8cc3c689b23ea2"
+  },
+  {
+    "path": "src/ui/Stats.ts",
+    "size": 1237,
+    "sha256": "d62a3266b58d9c9c880647688c9d335a4c96ae199ccef5b71d3b13163a2eb1cc"
+  },
+  {
+    "path": "src/ui/ui.css",
+    "size": 1079,
+    "sha256": "d05c44f88230b11442e74363e91c2a11e20e23ae5191695d80dfaa206572547c"
+  },
+  {
+    "path": "src/utils/random.ts",
+    "size": 2914,
+    "sha256": "7276d3eb9a04a40bdbed5db090744e9a16207627694966878effcb8e6234f25e"
+  },
+  {
+    "path": "tsconfig.json",
+    "size": 458,
+    "sha256": "48f8c40e3f47510c61aac8986d3fe76712ce70099947bc4246f6c2916cdeaa17"
+  },
+  {
+    "path": "vite.config.ts",
+    "size": 2459,
+    "sha256": "d60211336327abd43de32d57729c715e58398af50801918afbe499df51958a48"
+  },
+  {
+    "path": "测试.bat",
+    "size": 893,
+    "sha256": "4aee310675c0dbc89cda6c67d82538bd266b358a1cb0fc815c98ab9f637e13f2"
+  }
+]

@@ -1,0 +1,395 @@
+{
+  "title": "Cozy Christmas Cabin · 圣诞暖光小屋",
+  "description": "A dark, warm, vintage 3D Christmas cabin. Crackling fireplace, glowing tree, aurora and snow through the arched window, a real mantel clock, and the light follows your PC clock from dawn to night. Click things: the tree, fire, gramophone, music box, snow globe, sleeping cat, presents, the storybook and the polaroids. Locks to 30 FPS while idle (60 only during animations), pauses when covered, no network access.\n\nMusic: \"Jingle Bells (Calm)\", \"Dance of the Sugar Plum Fairy\", \"It Came Upon a Midnight Clear\", \"Oh Holy Night\" by Kevin MacLeod (incompetech.com), licensed under CC BY 3.0. Also public domain: \"The Spirit of the Season\" (2020) by Starlifter and Roots in Blue, U.S. Air Force Band of Mid-America; \"Silent Nights\" by the U.S. Air Force Band of the Rockies; \"Waltz of the Flowers\" by The U.S. Army Band.\n\n暗调复古暖光的 3D 圣诞小屋：壁炉火光、暖金圣诞树、拱窗极光与飘雪、实时机械座钟，光线跟着电脑时间从清晨走到夜晚。到处都可以点：圣诞树、壁炉、留声机、八音盒、水晶球、睡猫、礼物、立体绘本、拍立得。静置 30 FPS（只有动画时 60），被遮住自动暂停，不联网。",
+  "file": "index.html",
+  "type": "web",
+  "contentrating": "Everyone",
+  "tags": [
+    "CGI",
+    "Relaxing"
+  ],
+  "version": 0,
+  "preview": "preview.jpg",
+  "general": {
+    "supportsaudioprocessing": true,
+    "properties": {
+      "schemecolor": {
+        "order": 0,
+        "text": "ui_browse_properties_scheme_color",
+        "type": "color",
+        "value": "0.70196 0.47843 0.25098"
+      },
+      "daymode": {
+        "order": 100,
+        "type": "combo",
+        "value": "follow",
+        "text": "ui_daymode",
+        "options": [
+          {
+            "label": "ui_daymode_follow",
+            "value": "follow"
+          },
+          {
+            "label": "ui_daymode_night",
+            "value": "night"
+          },
+          {
+            "label": "ui_daymode_day",
+            "value": "day"
+          },
+          {
+            "label": "ui_daymode_dusk",
+            "value": "dusk"
+          }
+        ]
+      },
+      "treemode": {
+        "order": 101,
+        "type": "combo",
+        "value": "warm",
+        "text": "ui_treemode",
+        "options": [
+          {
+            "label": "ui_treemode_warm",
+            "value": "warm"
+          },
+          {
+            "label": "ui_treemode_vintage",
+            "value": "vintage"
+          },
+          {
+            "label": "ui_treemode_breathe",
+            "value": "breathe"
+          }
+        ]
+      },
+      "firelevel": {
+        "order": 102,
+        "type": "slider",
+        "value": 70,
+        "min": 0,
+        "max": 100,
+        "editable": true,
+        "text": "ui_firelevel"
+      },
+      "aurora": {
+        "order": 103,
+        "type": "bool",
+        "value": true,
+        "text": "ui_aurora"
+      },
+      "snow": {
+        "order": 104,
+        "type": "bool",
+        "value": true,
+        "text": "ui_snow"
+      },
+      "dust": {
+        "order": 105,
+        "type": "bool",
+        "value": true,
+        "text": "ui_dust"
+      },
+      "chalkboard": {
+        "order": 106,
+        "type": "bool",
+        "value": true,
+        "text": "ui_chalkboard"
+      },
+      "parallax": {
+        "order": 108,
+        "type": "bool",
+        "value": true,
+        "text": "ui_parallax"
+      },
+      "cursortrail": {
+        "order": 107,
+        "type": "bool",
+        "value": true,
+        "text": "ui_cursortrail"
+      },
+      "audioreact": {
+        "order": 117,
+        "type": "bool",
+        "value": true,
+        "text": "ui_audioreact"
+      },
+      "language": {
+        "order": 118,
+        "type": "combo",
+        "value": "auto",
+        "text": "ui_language",
+        "options": [
+          {
+            "label": "ui_language_auto",
+            "value": "auto"
+          },
+          {
+            "label": "ui_language_zh",
+            "value": "zh"
+          },
+          {
+            "label": "ui_language_en",
+            "value": "en"
+          }
+        ]
+      },
+      "quality": {
+        "order": 109,
+        "type": "combo",
+        "value": "auto",
+        "text": "ui_quality",
+        "options": [
+          {
+            "label": "ui_quality_auto",
+            "value": "auto"
+          },
+          {
+            "label": "ui_quality_high",
+            "value": "high"
+          },
+          {
+            "label": "ui_quality_medium",
+            "value": "medium"
+          },
+          {
+            "label": "ui_quality_low",
+            "value": "low"
+          }
+        ]
+      },
+      "volume": {
+        "order": 110,
+        "type": "slider",
+        "value": 50,
+        "min": 0,
+        "max": 100,
+        "editable": true,
+        "text": "ui_volume"
+      },
+      "musicvolume": {
+        "order": 111,
+        "type": "slider",
+        "value": 60,
+        "min": 0,
+        "max": 100,
+        "editable": true,
+        "text": "ui_musicvolume"
+      },
+      "bgm": {
+        "order": 112,
+        "type": "combo",
+        "value": "auto",
+        "text": "ui_bgm",
+        "options": [
+          {
+            "label": "ui_bgm_auto",
+            "value": "auto"
+          },
+          {
+            "label": "ui_bgm_click",
+            "value": "click"
+          }
+        ]
+      },
+      "playlist": {
+        "order": 113,
+        "type": "combo",
+        "value": "all",
+        "text": "ui_playlist",
+        "options": [
+          {
+            "label": "ui_playlist_all",
+            "value": "all"
+          },
+          {
+            "label": "ui_playlist_mine",
+            "value": "mine"
+          },
+          {
+            "label": "ui_playlist_builtin",
+            "value": "builtin"
+          }
+        ]
+      },
+      "ambience": {
+        "order": 114,
+        "type": "slider",
+        "value": 60,
+        "min": 0,
+        "max": 100,
+        "editable": true,
+        "text": "ui_ambience"
+      },
+      "sound": {
+        "order": 115,
+        "type": "bool",
+        "value": true,
+        "text": "ui_sound"
+      },
+      "soundidle": {
+        "order": 116,
+        "type": "combo",
+        "value": "30",
+        "text": "ui_soundidle",
+        "options": [
+          {
+            "label": "ui_soundidle_10",
+            "value": "10"
+          },
+          {
+            "label": "ui_soundidle_30",
+            "value": "30"
+          },
+          {
+            "label": "ui_soundidle_0",
+            "value": "0"
+          }
+        ]
+      },
+      "custom": {
+        "order": 200,
+        "type": "bool",
+        "value": false,
+        "text": "ui_custom"
+      },
+      "photodir": {
+        "order": 201,
+        "type": "directory",
+        "mode": "fetchall",
+        "fileType": "image",
+        "value": "",
+        "condition": "custom.value == true",
+        "text": "ui_photodir"
+      },
+      "cdlabel": {
+        "order": 202,
+        "type": "textinput",
+        "value": "",
+        "condition": "custom.value == true",
+        "text": "ui_cdlabel"
+      },
+      "cddate": {
+        "order": 203,
+        "type": "textinput",
+        "value": "",
+        "condition": "custom.value == true",
+        "text": "ui_cddate"
+      },
+      "cdtoday": {
+        "order": 204,
+        "type": "textinput",
+        "value": "",
+        "condition": "custom.value == true",
+        "text": "ui_cdtoday"
+      },
+      "signature": {
+        "order": 205,
+        "type": "textinput",
+        "value": "",
+        "condition": "custom.value == true",
+        "text": "ui_signature"
+      }
+    },
+    "localization": {
+      "en-us": {
+        "ui_daymode": "Time of day",
+        "ui_daymode_follow": "Follow PC clock (dawn / day / dusk / night)",
+        "ui_daymode_night": "Always night",
+        "ui_daymode_day": "Always day",
+        "ui_daymode_dusk": "Always dusk",
+        "ui_treemode": "Tree lights (or click the tree)",
+        "ui_treemode_warm": "Warm gold",
+        "ui_treemode_vintage": "Vintage colors",
+        "ui_treemode_breathe": "Breathing",
+        "ui_firelevel": "Fire intensity",
+        "ui_aurora": "Aurora outside",
+        "ui_snow": "Snowfall outside",
+        "ui_dust": "Floating dust",
+        "ui_chalkboard": "Mantel chalkboard: date + countdown",
+        "ui_parallax": "Subtle mouse parallax",
+        "ui_cursortrail": "Cursor trail: golden sparkles",
+        "ui_audioreact": "Tree lights pulse gently with music playing on your PC",
+        "ui_language": "Scene text language (chalkboard / storybook / coupons)",
+        "ui_language_auto": "Follow system",
+        "ui_language_zh": "中文 (Chinese)",
+        "ui_language_en": "English",
+        "ui_quality": "Quality",
+        "ui_quality_auto": "Auto (recommended: starts high, steps down if your GPU struggles)",
+        "ui_quality_high": "High",
+        "ui_quality_medium": "Medium",
+        "ui_quality_low": "Low (integrated GPU)",
+        "ui_volume": "Master volume",
+        "ui_musicvolume": "Music volume (gramophone / music box)",
+        "ui_bgm": "Background music",
+        "ui_bgm_auto": "Play on start (gramophone shuffles the playlist)",
+        "ui_bgm_click": "Only when the gramophone is clicked",
+        "ui_playlist": "Gramophone playlist (put your songs in the audio folder)",
+        "ui_playlist_all": "My songs + built-in carols",
+        "ui_playlist_mine": "My songs only",
+        "ui_playlist_builtin": "Built-in carols only",
+        "ui_ambience": "Ambience volume (fire + wind, 0 = off)",
+        "ui_sound": "Interaction sounds",
+        "ui_soundidle": "Fade out sound when idle (continuous audio keeps the PC awake)",
+        "ui_soundidle_10": "After 10 minutes",
+        "ui_soundidle_30": "After 30 minutes",
+        "ui_soundidle_0": "Never (PC may not sleep)",
+        "ui_custom": "✎ Personalize (photos / countdown / signature)",
+        "ui_photodir": "Photo folder (up to 8, sorted by file name)",
+        "ui_cdlabel": "Countdown title (e.g. \"Her birthday\")",
+        "ui_cddate": "Countdown date (month-day, e.g. 5-20)",
+        "ui_cdtoday": "Message shown on that day",
+        "ui_signature": "Signature (photo backs / storybook / coupons)"
+      },
+      "zh-chs": {
+        "ui_daymode": "一天的变化",
+        "ui_daymode_follow": "跟随电脑时间（清晨 / 白天 / 黄昏 / 夜晚）",
+        "ui_daymode_night": "永远夜晚",
+        "ui_daymode_day": "永远白天",
+        "ui_daymode_dusk": "永远黄昏",
+        "ui_treemode": "树灯模式（也可以直接点圣诞树切换）",
+        "ui_treemode_warm": "暖金",
+        "ui_treemode_vintage": "复古彩灯",
+        "ui_treemode_breathe": "呼吸",
+        "ui_firelevel": "壁炉火力",
+        "ui_aurora": "窗外极光",
+        "ui_snow": "窗外飘雪",
+        "ui_dust": "空气浮尘",
+        "ui_chalkboard": "壁炉台小黑板：日期 + 倒计时（关掉只画一棵小树）",
+        "ui_parallax": "鼠标轻微视差",
+        "ui_cursortrail": "鼠标拖尾：暖金星尘",
+        "ui_audioreact": "树灯跟着电脑里放的音乐轻轻律动",
+        "ui_language": "场景文字语言（黑板 / 绘本 / 兑换券）",
+        "ui_language_auto": "跟随系统",
+        "ui_language_zh": "中文",
+        "ui_language_en": "English",
+        "ui_quality": "画质",
+        "ui_quality_auto": "自动（推荐：从高开始，显卡跑不动自动降档）",
+        "ui_quality_high": "高",
+        "ui_quality_medium": "中",
+        "ui_quality_low": "低（核显 / 老电脑）",
+        "ui_volume": "总音量",
+        "ui_musicvolume": "音乐音量（留声机 / 八音盒）",
+        "ui_bgm": "背景音乐",
+        "ui_bgm_auto": "壁纸启动就放（留声机随机放一首，歌单循环）",
+        "ui_bgm_click": "点留声机才放",
+        "ui_playlist": "留声机歌单（自己的歌放进 audio 文件夹，见说明）",
+        "ui_playlist_all": "我的歌 + 内置圣诞唱片",
+        "ui_playlist_mine": "只放我的歌",
+        "ui_playlist_builtin": "只放内置圣诞唱片",
+        "ui_ambience": "环境声音量（炉火噼啪 + 窗外风雪，0 = 关）",
+        "ui_sound": "交互音效",
+        "ui_soundidle": "无人操作时声音自动淡出（持续的声音会让电脑不自动睡眠）",
+        "ui_soundidle_10": "10 分钟后",
+        "ui_soundidle_30": "30 分钟后",
+        "ui_soundidle_0": "不自动停（电脑可能不会自动睡眠）",
+        "ui_custom": "✎ 自定义内容（照片 / 自定义倒计时 / 落款）",
+        "ui_photodir": "照片文件夹（最多 8 张，按文件名排序；文件名可写文案，见说明）",
+        "ui_cdlabel": "自定义倒计时标题（如「距她的生日」）",
+        "ui_cddate": "自定义倒计时日期（月-日，如 5-20；和圣诞、春节等一起，黑板显示最近的一个）",
+        "ui_cdtoday": "自定义日子当天的祝福",
+        "ui_signature": "落款（拍立得背面 / 绘本末页 / 兑换券）"
+      }
+    }
+  }
+}

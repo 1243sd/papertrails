@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const [, , dir, out, suffix] = process.argv;
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new' });
+const page = await browser.newPage();
+await page.setViewport({ width: 1240, height: 940 });
+const imgs = [1, 2, 3, 4, 5, 6].map((n) => `<img src="data:image/png;base64,${fs.readFileSync(`${dir}/p${n}-${suffix}.png`).toString('base64')}">`).join('');
+await page.setContent(`<style>body{margin:0;background:#111;display:grid;grid-template-columns:repeat(3,400px);gap:10px;padding:10px}img{width:400px;height:457px;object-fit:cover}</style>${imgs}`);
+await new Promise((r) => setTimeout(r, 500));
+await page.screenshot({ path: out });
+await browser.close();

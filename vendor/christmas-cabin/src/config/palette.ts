@@ -1,0 +1,30 @@
+/**
+ * 暗调复古暖光统一色板（sRGB 十六进制）。所有材质颜色都从这里取，保证画风统一。
+ */
+export const PALETTE = {
+  wallGreen: '#1c2a21',
+  wallGreenLight: '#2a3e30',
+  wainscot: '#2a1910',
+  floorDark: '#24150c',
+  floorMid: '#3f2817',
+  floorLight: '#5e3d23',
+  walnut: '#3a2314',
+  walnutDark: '#1f130b',
+  surroundWood: '#5b3a22',
+  brick: '#6a3022',
+  brickDark: '#3e1a12',
+  mortar: '#3b2c24',
+  velvet: '#5e0d14',
+  velvetSheen: '#ff7a6a',
+  gold: '#c79a4b',
+  brass: '#b48b48',
+  ivory: '#e7dcc3',
+  pineDark: '#0f2316',
+  pine: '#1d3b22',
+  pineLight: '#3d5e2c',
+  emberOrange: '#ff7a2a',
+  fireLight: '#ff8a3c',
+  treeWarm: '#ffb45a',
+  lampWarm: '#ffb067',
+  moon: '#86a4ff',
+} as const;

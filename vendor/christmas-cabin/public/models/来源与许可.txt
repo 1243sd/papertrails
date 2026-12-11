@@ -1,0 +1,13 @@
+这些模型和贴图来自 Poly Haven（https://polyhaven.com），许可证 CC0（公有领域，可自由使用、无需署名）。
+
+ArmChair_01       https://polyhaven.com/a/ArmChair_01        扶手椅（布面在程序里重新染成墨绿丝绒）
+wicker_basket_01  https://polyhaven.com/a/wicker_basket_01   柴火筐
+Lantern_01        https://polyhaven.com/a/Lantern_01         黄铜马灯（茶几旁一盏，书架展示格一盏小的）
+standing_picture_frame_02  https://polyhaven.com/a/standing_picture_frame_02  书架上的小相框（木框在程序里染成暖胡桃色，画芯换成照片 / 旧圣诞贺卡）
+
+另有一个来自 Sketchfab 的模型（CC BY 4.0，需要署名）：
+snowman           左下角地板上的雪人摆件
+  This work is based on "Snowman" (https://sketchfab.com/3d-models/snowman-40866883e11240cdada7bd1ee1528df7) by sheana (https://sketchfab.com/sheana) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  改动：贴图从 4K 缩到 1K，模型节点的缩放 / 换轴烘焙进顶点。原始文件在 assets-src/sketchfab/snowman/
+
+几何数据由 scripts/import-polyhaven.mjs 打包进主程序，这里只放贴图。
