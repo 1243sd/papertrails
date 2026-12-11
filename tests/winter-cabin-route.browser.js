@@ -1,4 +1,4 @@
-import { fixturePack } from './game.browser.js';
+import { fixturePack, openWinterMemories } from './game.browser.js';
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -54,7 +54,7 @@ export async function checkWinterCabinRoute(app, reloaded) {
   assert(winter.active && game.modal() && traveller.position.distanceTo(position) < .001, 'the actual chest opens the cabin and freezes map input');
   assert(await winter.ready, 'the cabin draws a first frame from the actual chest');
   assert(cabin.getAttribute('aria-label') === '雪夜来信', 'the original ZIP was loaded from local storage');
-  cabin.querySelector('[data-memories]').click();
+  await openWinterMemories(cabin);
   assert(cabin.querySelector('[data-caption]').textContent === '冬日纪念照', 'a version-one ZIP photo renders in the cabin');
   cabin.querySelector('[data-letter-tab]').click();
   const letter = cabin.querySelector('[data-letter]');

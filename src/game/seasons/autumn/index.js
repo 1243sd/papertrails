@@ -6,7 +6,7 @@ import { createAutumnController } from './controller.js';
 import { createMemoryDirector } from './director.js';
 import { addLetterProps } from './letter-props.js';
 import { createOpeningSweep, revealTime } from './opening.js';
-import { button, createChat, createLegacy, createLetter, filmControls, node } from './pages.js';
+import { button, createChat, createLegacy, createLetter, filmControls, node, preloadAutumnArt } from './pages.js';
 import './autumn.css';
 
 const typeTime = Array.from(autumnTitle).length * .1;
@@ -41,7 +41,7 @@ export function createAutumn({ renderer, controls }) {
   const letterEye = new THREE.Vector3(3.16, 1.66, -34.24);
   const letterAim = new THREE.Vector3(2.18, 1.24, -36.76);
   const backgroundEye = new THREE.PerspectiveCamera();
-  let stage, controller, props, director, activePage, previousFocus, pack;
+  let stage, prepared, preparedReduced, artReady, controller, props, director, activePage, previousFocus, pack;
   let state = 'CLOSED', time = 0, width = innerWidth, height = innerHeight, pointer;
 
   function setState(next) {
@@ -64,10 +64,23 @@ export function createAutumn({ renderer, controls }) {
     if (state === 'EXPLORE') controller.snap();
   }
 
+  function preload() {
+    if (!stage && !prepared) {
+      preparedReduced = reduced.matches;
+      prepared = createAutumnStage({ reducedMotion: preparedReduced });
+    }
+    return artReady ??= preloadAutumnArt();
+  }
+
   function open() {
     if (stage) return;
     previousFocus = document.activeElement;
-    stage = createAutumnStage({ reducedMotion: reduced.matches });
+    if (prepared && preparedReduced !== reduced.matches) {
+      prepared.dispose();
+      prepared = undefined;
+    }
+    stage = prepared ?? createAutumnStage({ reducedMotion: reduced.matches });
+    prepared = undefined;
     props = addLetterProps(stage.scene, !!pack?.manifest.treasures.autumn.image);
     controller = createAutumnController(stage, dialog);
     time = reduced.matches ? typeTime : 0;
@@ -274,7 +287,14 @@ export function createAutumn({ renderer, controls }) {
   return {
     get active() { return !!stage; },
     setPack(value) { pack = value; },
-    open, close, escape, render, update, resize,
-    dispose() { close(); unsubscribe(); window.removeEventListener('blur', clear); dialog.remove(); },
+    preload, open, close, escape, render, update, resize,
+    dispose() {
+      close();
+      prepared?.dispose();
+      prepared = undefined;
+      unsubscribe();
+      window.removeEventListener('blur', clear);
+      dialog.remove();
+    },
   };
 }

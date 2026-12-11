@@ -202,6 +202,7 @@ export function createCabinSettings(panel, { url, quality, onChange }) {
   }
 
   return {
+    get(name) { return values[name]; },
     get language() { return values.language === 'auto' || !values.language ? personal?.config.language : values.language; },
     get personal() { return personal; },
     get accent() { return typeof values.schemecolor === 'string' && /^#[\da-f]{6}$/i.test(values.schemecolor) ? values.schemecolor : '#b37a40'; },

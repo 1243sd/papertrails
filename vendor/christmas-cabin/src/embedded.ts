@@ -1,10 +1,16 @@
 import type { App } from './app/App';
+import { resetDaylight } from './app/daylight';
 import { applyUserProperties } from './app/wallpaperBridge';
 import { settings } from './app/settings';
 import { audio } from './audio/AudioEngine';
+import { AURORA_PALETTES } from './config/aurora';
 import { setEmbeddedPersonal } from './config/personal';
 
 const channel = 'papertrails-cabin';
+
+function applyAuroraPalette(value: unknown): void {
+  if (typeof value === 'number' && AURORA_PALETTES[value]) settings.set('auroraPalette', value);
+}
 
 export function startEmbedded(createApp: (openMemories: () => void) => App): void {
   const sessionId = new URLSearchParams(location.search).get('session');
@@ -17,6 +23,7 @@ export function startEmbedded(createApp: (openMemories: () => void) => App): voi
   let refreshObjects: (() => void) | undefined;
   let hostPaused = false;
   let hostMuted = false;
+  let applyingHostSettings = false;
   const send = (type: string, fields = {}) => parent.postMessage({ channel, sessionId, type, ...fields }, location.origin);
   const receive = async (event: MessageEvent) => {
     const data = event.data;
@@ -29,22 +36,37 @@ export function startEmbedded(createApp: (openMemories: () => void) => App): voi
         hostMuted = !!data.muted;
         if (data.version !== 1) { send('error', { message: 'Incompatible cabin bridge version' }); return; }
         applyUserProperties(data.properties);
+        applyAuroraPalette(data.properties?.aurorapalette?.value);
+        resetDaylight();
         setEmbeddedPersonal(data.personal);
         if (Array.isArray(data.photos)) settings.set('photoFiles', data.photos);
         try {
           app = createApp(() => send('openMemories'));
           app.setHostPaused(hostPaused);
           audio.setHostMuted(hostMuted);
-          settings.watch('treeMode', (value) => send('settingsChanged', { key: 'treemode', value }));
-          settings.watch('fireLevel', (value) => send('settingsChanged', { key: 'firelevel', value: Math.round(value * 100) }));
+          settings.watch('treeMode', (value) => {
+            if (!applyingHostSettings) send('settingsChanged', { key: 'treemode', value });
+          });
+          settings.watch('auroraPalette', (value) => {
+            if (!applyingHostSettings) send('settingsChanged', { key: 'aurorapalette', value });
+          });
+          settings.watch('fireLevel', (value) => {
+            if (!applyingHostSettings) send('settingsChanged', { key: 'firelevel', value: Math.round(value * 100) });
+          });
           await app.start(() => send('ready'));
         } catch (error) {
           send('error', { message: error instanceof Error ? error.message : String(error) });
         }
         break;
       case 'settings':
-        applyUserProperties(data.properties);
-        if (Array.isArray(data.photos)) settings.set('photoFiles', data.photos);
+        applyingHostSettings = true;
+        try {
+          applyUserProperties(data.properties);
+          applyAuroraPalette(data.properties?.aurorapalette?.value);
+          if (Array.isArray(data.photos)) settings.set('photoFiles', data.photos);
+        } finally {
+          applyingHostSettings = false;
+        }
         break;
       case 'pause':
         hostPaused = !!data.value;

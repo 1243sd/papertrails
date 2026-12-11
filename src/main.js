@@ -237,7 +237,7 @@ async function boot() {
   if (params.get('springJaw') === '1') game.spring?.open();
   render(0);
   loop.start();
-  game.summer?.preload();
+  void game.preloadScenes();
 }
 
 boot().catch((err) => {

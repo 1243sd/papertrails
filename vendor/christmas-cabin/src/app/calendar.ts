@@ -99,18 +99,18 @@ export function nextCountdown(at = now()): Countdown {
   return { label: best.label, days: Math.round((best.date.getTime() - today.getTime()) / 86400000), todayText: best.todayText };
 }
 
-/** 节日模式：平安夜 18:00 起到圣诞节当天结束 = 圣诞；除夕 18:00 起到正月初一结束 = 春节 */
+/** 节日模式：圣诞从平安夜 21:00 到圣诞节结束，春节从除夕 18:00 到正月初一结束。 */
 export function holidayMode(at = now()): HolidayMode {
   const m = at.getMonth() + 1;
   const d = at.getDate();
-  const evening = at.getHours() >= 18;
-  if ((m === 12 && d === 24 && evening) || (m === 12 && d === 25)) return 'christmas';
+  const hour = at.getHours();
+  if (m === 12 && ((d === 24 && hour >= 21) || d === 25)) return 'christmas';
   const sf = SPRING_FESTIVAL[at.getFullYear()];
   if (sf) {
     const day = new Date(at.getFullYear(), sf[0] - 1, sf[1]);
     const eve = new Date(day.getTime() - 86400000);
     const t = midnight(at).getTime();
-    if (t === day.getTime() || (t === eve.getTime() && evening)) return 'springfest';
+    if (t === day.getTime() || (t === eve.getTime() && hour >= 18)) return 'springfest';
   }
   return null;
 }

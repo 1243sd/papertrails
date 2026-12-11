@@ -7,14 +7,14 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from add_castle_moss import clay
-from blockout_castle_bow import BOW_GROUP, build, cut, forged_tube, group, hull_point, loft, review
+from blockout_castle_bow import BOW_GROUP, build, cut, forged_tube, group, hull_point, loft, review, riveted_mesh
 
 
 AXLE = Vector((-.95,-18.09,-.78))
@@ -22,9 +22,11 @@ OPEN_SIGN = 1
 SIDES = (('Left',-4.47),('Right',2.57))
 PORT_FORMS = ('Port cottages shared masonry shoulder','Port nose masonry ledge','Port hanging cottage twin cantilever.001')
 STARBOARD_FORMS = ('Condenser cottages shared masonry shoulder','Starboard nose masonry ledge')
+LOWER_CLEARANCE_FORMS = ('Tapered central hull casing','MOSS_HOUSE_LOWER_TERRACES | MOSS_CARPETS',
+                         'Bow transmission arch stone 10','MOSS_HOUSE_BOW_ARCH | MOSS_CARPETS')
 JAW_CLEARANCE_FORMS = ('Port cottages shared masonry shoulder','Condenser cottages shared masonry shoulder',
-                       'Port nose masonry ledge','Tapered central hull casing','MOSS_HOUSE_LOWER_TERRACES | MOSS_CARPETS')
-FLANK_FORMS = (*PORT_FORMS,*STARBOARD_FORMS,'Forward machinery saddle',*JAW_CLEARANCE_FORMS[-2:])
+                       'Port nose masonry ledge',*LOWER_CLEARANCE_FORMS)
+FLANK_FORMS = (*PORT_FORMS,*STARBOARD_FORMS,'Forward machinery saddle',*LOWER_CLEARANCE_FORMS)
 
 
 def empty(collection, label, parent=None, position=(0,0,0)):
@@ -56,31 +58,52 @@ def lathe(collection,label,length,profile,material):
     return loft(collection,label,loops,material,cyclic=True,smooth=True)
 
 
-def shell_slices(collection,label,levels,material,position=hull_point):
-    return loft(collection,label,[[position(z,i*tau/88) for i in range(88)] for z in levels],material,smooth=True)
-
-
 def upper_panel_point(z, angle, relief=0):
     x,y,z = hull_point(z,angle,relief)
-    dent = .77 * exp(-((z-2.72)/1.02)**2) * max(0,cos(angle))**6
-    return x,y+dent,z
+    forward = max(0,cos(angle))
+    dent = .80 * exp(-((z-2.78)/.98)**2) * forward**5
+    fold = .17 * exp(-((z-1.52)/.38)**2) * forward**3
+    return x,y+dent-fold,z
+
+
+def panel_rivet_seats(panels, layout, radius):
+    bpy.context.view_layer.update()
+    seats = []
+    for i,panel in enumerate(panels):
+        points = [panel.matrix_world@Vector(v) for v in panel.bound_box]
+        lo_x,hi_x = min(v.x for v in points),max(v.x for v in points)
+        lo_z,hi_z = min(v.z for v in points),max(v.z for v in points)
+        tree = triangles([panel])
+        for u,v in layout[i%len(layout)]:
+            origin = Vector((lo_x+(hi_x-lo_x)*u,-28,lo_z+(hi_z-lo_z)*v))
+            point,normal,_,_ = tree.ray_cast(origin,Vector((0,1,0)))
+            if point is not None and normal.y < -.20:
+                seats.append((point-normal*.006,normal,radius))
+    return seats
 
 
 def upper_ship(collection, upper, inside, lower, metal, liner):
-    upper_shell = shell_slices(collection,'Upper_Hull',[-.69,-.62,.19,.90,1.60,2.02,2.39,2.72,3.07,3.51,4.06,4.42,4.67],
-                               metal,upper_panel_point)
+    angles = (-1.8,-1.51,-1.25,-1.03,-.83,-.65,-.44,-.25,-.03,.19,.39,.61,.81,1.02,1.25,1.53,1.80,
+              2.08,2.36,2.65,2.94,3.25,3.54,3.82,4.1,4.32)
+    levels = (-.69,-.62,.19,.90,1.53,2.18,2.78,3.23,3.64,4.14,4.67)
+    upper_shell = loft(collection,'Upper_Hull',
+                       [[upper_panel_point(z,a) for a in angles] for z in levels],metal)
     upper_shell.parent = upper
     plates = next(child for child in upper.children if child.name=='Upper_WoodPanels')
+    fitted = []
+    # Broad sheets wrap successive parts of the shell, with stepped leading edges.
     for i,rows in enumerate((
-        ((1.12,-.45,-.16),(1.82,-.48,-.145),(2.55,-.44,-.139),(3.39,-.41,-.129),(4.33,-.405,-.18)),
-        ((1.52,-.10,.205),(2.02,-.115,.227),(2.68,-.104,.244),(3.53,-.109,.224),(4.44,-.082,.199)),
-        ((1.43,.277,.48),(2.01,.272,.516),(2.78,.285,.535),(3.61,.262,.50),(4.26,.255,.43)),
+        ((2.76,-.91,-.32,.18),(3.23,-.92,-.28,.14),(3.64,-.85,-.23,.09),(4.56,-.68,-.28,.11)),
+        ((3.15,-.34,.55,.14),(3.28,-.36,.62,.18),(3.64,-.33,.60,.11),(4.2,-.23,.53,.085),(4.58,-.21,.34,.10)),
+        ((1.23,-.76,-.19,.18),(1.50,-.84,-.12,.23),(2.18,-.83,-.11,.16),(2.78,-.78,-.15,.15),(2.98,-.66,-.19,.13)),
+        ((1.25,-.15,.46,.16),(1.53,-.20,.53,.22),(2.18,-.14,.59,.16),(2.78,-.20,.50,.145),(3.36,-.25,.42,.13)),
+        ((.12,.36,.83,.12),(.25,.33,.95,.20),(.90,.44,.97,.14),(1.53,.46,.96,.17),(2.18,.50,.91,.10),(2.68,.58,.85,.14)),
     ),1):
         loops = []
-        for z,start,end in rows:
-            angles = [start+(end-start)*j/9 for j in range(10)]
-            loops.append([upper_panel_point(z+.044*sin(j*.6+i),a,.058) for j,a in enumerate(angles)]+
-                         [upper_panel_point(z+.044*sin(j*.6+i),angles[j],-.035) for j in range(9,-1,-1)])
+        for z,start,end,proud in rows:
+            stations = [(z+(j-2)*.033*sin(i*1.1),start+(end-start)*j/4) for j in range(5)]
+            loops.append([upper_panel_point(height,a,proud) for height,a in stations]+
+                         [upper_panel_point(height,a,-.145) for height,a in reversed(stations)])
         panel = loft(collection,f'Formed upper plate {i:02d}',loops,metal)
         mesh = bmesh.new()
         mesh.from_mesh(panel.data)
@@ -90,10 +113,15 @@ def upper_ship(collection, upper, inside, lower, metal, liner):
         mesh.to_mesh(panel.data)
         mesh.free()
         panel.parent = plates
+        fitted.append(panel)
         bevel = panel.modifiers.new('Rolled sheet edges','BEVEL')
-        bevel.width,bevel.segments,bevel.angle_limit = .024,2,.39
+        bevel.width,bevel.segments,bevel.angle_limit = .018,1,.48
+    upper_rivets = panel_rivet_seats(fitted,(
+        ((.23,.17),(.46,.15),(.71,.14),(.27,.53),(.33,.78)),
+        ((.24,.14),(.45,.12),(.67,.14),(.80,.28),(.74,.71)),
+    ),.075)
+    riveted_mesh(collection,'Upper rolled plate rivets',upper_rivets,metal).parent = plates
     # The sill is a genuine notch in the edge of the fixed shell.
-    from blockout_castle_bow import cut
     opening = [(-4.12,-1.08),(-3.67,-.08),(-3.14,.29),(-.76,.52),(.70,.38),(1.56,.12),(2.11,-1.08)]
     cut(upper_shell,loft(collection,'Temporary fixed mouth opening',
                         [[(x,y,z) for x,z in opening] for y in (-22.1,-18.92)]))
@@ -121,36 +149,50 @@ def jaw_shell(collection,jaw,metal,hoop,plate):
     def part(label,profile,material,stations=sections,smooth=True):
         loops = []
         for x,outer in stations:
-            loops.append([(AXLE.x+x, AXLE.y-radius*cos(radians(angle)),AXLE.z-radius*sin(radians(angle)))
-                          for angle,dr in profile for radius in (outer+dr*(.42+.58*outer/3.2),)])
+            loop = []
+            for angle,dr in profile:
+                turn = radians(angle+max(0,1-abs(angle-54)/25)*(1.9*sin(x*.76)-.8*x))
+                radius = outer+dr*(.42+.58*outer/3.2)
+                loop.append((AXLE.x+x, AXLE.y-radius*cos(turn),AXLE.z-radius*sin(turn)))
+            loops.append(loop)
         return attach(loft(collection,label,loops,material,smooth=smooth),jaw)
 
-    face = [(10,.015),(16,.035),(24,.038),(32,.11),(43,.30),(54,.59),(65,.78),(72,.63),(75,.42)]
+    face = [(10,.015),(16,.035),(24,.038),(32,.07),(38,.10),(41,.26),(44,.38),(55,.55),
+            (61,.74),(66,.77),(72,.53),(76,.36)]
     cradle = part('Bow_LowerJaw_MainShell',[(8,-.39),(8,-.15),*face,
-                  (75,.09),(71,-.38),(59,-.52),(42,-.59),(23,-.54),(12,-.46)],metal,smooth=False)
+                  (76,.09),(71,-.38),(59,-.52),(42,-.59),(23,-.54),(12,-.46)],metal,smooth=False)
     bevel = cradle.modifiers.new('Folded hull edge breaks','BEVEL')
-    bevel.width,bevel.segments,bevel.angle_limit = .041,2,.36
+    bevel.width,bevel.segments,bevel.angle_limit = .025,1,.42
     part('Bow_LowerJaw_FrontRim',[(7.9,-.03),(7.3,.045),(8.8,.13),(11.3,.12),(12,.035),(10.5,-.041)],hoop,smooth=False)
     part('Bow_LowerJaw_UpperBand',[(14,.014),(14,.092),(15.6,.137),(18.6,.135),(19.8,.071),(19.8,.014)],hoop,smooth=False)
     part('Bow_LowerJaw_LowerBand',[(24.4,.013),(24.7,.112),(26.4,.149),(28.6,.142),(29.8,.107),(30.2,.063)],hoop,smooth=False)
     battens = empty(collection,'Bow_LowerJaw_WoodPanels',jaw)
     bpy.context.view_layer.update()
+    fitted = []
     for index in (3,5,7,9,11):
         x,r = sections[index]
         panel = part(f'Jaw inset panel {index:02d}',[(11.8,-.015),(11.8,.054),(26,.041),(28,-.02),(26,-.07)],
                      plate,[(x-.19,r-.024),(x+.13,r+.012),(x+.19,r-.028)])
         attach(panel,battens)
     for i,(first,last) in enumerate(((1,4),(4,6),(6,8),(8,10),(10,13)),1):
-        skin = face[4:8]
-        outline = [(angle,dr+.044) for angle,dr in skin]+[(angle,dr-.035) for angle,dr in reversed(skin)]
+        skin = face[3:11]
+        lip = (.11,.064,.14,.084,.117)[i-1]
+        outline = [(angle,dr+lip*(.7+.3*cos((angle-43)*.12))) for angle,dr in skin]+[
+                   (angle,dr-.04) for angle,dr in reversed(skin)]
         stations = list(sections[first:last+1])
         for end,neighbor in ((0,1),(-1,-2)):
             x,r = stations[end]
             next_x,next_r = stations[neighbor]
-            t = .035/abs(next_x-x)
+            t = (.026+.016*(i%3))/abs(next_x-x)
             stations[end] = (x+(next_x-x)*t,r+(next_r-r)*t)
         panel = part(f'Jaw bent belly plate {i:02d}',outline,metal,stations,smooth=False)
         attach(panel,battens)
+        fitted.append(panel)
+    seats = panel_rivet_seats(fitted,(
+        ((.24,.64),(.66,.65),(.34,.25),(.71,.26)),
+        ((.20,.72),(.65,.70),(.24,.28),(.70,.35)),
+    ),.068)
+    attach(riveted_mesh(collection,'Jaw folded plate rivets',seats,hoop),battens)
     empty(collection,'Bow_LowerJaw_MovingParts',jaw)
     for label,x in SIDES:
         side = -1 if label=='Left' else 1
@@ -263,7 +305,6 @@ def build_motion(scene):
             attach(obj,upper_parts)
         elif label.endswith('overlapping cheek'):
             # The old armor extended across the seam. Keep its fixed upper end.
-            from blockout_castle_bow import cut
             footprint = [(-5.85,-22),(4.8,-22),(4.8,-15.1),(-5.85,-15.1)]
             for modifier in list(obj.modifiers):
                 obj.modifiers.remove(modifier)
@@ -466,7 +507,12 @@ def main():
         pose(root,angle)
         review(scene,args.folder,camera,[(label,(-.65,-18.8,-.50),direction,15.6)])
     pose(root,0)
-    review(scene,args.folder,camera,[('upper-recess',(-.91,-19.72,2.43),(.55,-1,.12),9.4)])
+    review(scene,args.folder,camera,[
+        ('upper-recess',(-.91,-19.72,2.43),(.55,-1,.12),9.4),
+        ('fore-armor-collar',(-.95,-20.07,5.60),(.18,-1,.05),9.35),
+        ('three-boilers',(.05,-16.25,9.59),(.42,-1,.14),18.1),
+        ('bow-intakes',(-.90,-20.63,.06),(.24,-1,.09),9.30),
+    ])
     blend_cycle(scene,root)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(args.blend.resolve()),compress=True)

@@ -20,6 +20,7 @@ from stack_castle_gray import mesh
 
 BOW_GROUP = 'BOW_PRESSURE_HULL_BLOCKOUT'
 TIER_GROUP = 'FORE_BOILER_TIERS_BLOCKOUT'
+OLD_CROWN_WALL = ('Stone parapet course','Crown stone merlon')
 SHELL_RINGS = (
     # Height, center X, half width, foremost and aftmost Y.
     (-5.46, -.31, 1.56, -18.42, -17.22),
@@ -93,13 +94,13 @@ def cut(target, cutter):
     bpy.data.objects.remove(cutter, do_unlink=True)
 
 
-def forged_tube(collection, name, start, end, profile, material):
+def forged_tube(collection, name, start, end, profile, material, *, sides=40, smooth=True):
     start, end = Vector(start), Vector(end)
     axis = (end-start).normalized()
     side = axis.cross(Vector((0,0,1))).normalized()
     up = axis.cross(side)
-    loops = [[start.lerp(end,t)+(side*cos(a*tau/40)+up*sin(a*tau/40))*r for a in range(40)] for t,r in profile]
-    return loft(collection, name, loops, material, cyclic=True, smooth=True)
+    loops = [[start.lerp(end,t)+(side*cos(a*tau/sides)+up*sin(a*tau/sides))*r for a in range(sides)] for t,r in profile]
+    return loft(collection, name, loops, material, cyclic=True, smooth=smooth)
 
 
 def reposition_mesh(collection, source, label, transform):
@@ -116,29 +117,98 @@ def reposition_mesh(collection, source, label, transform):
     return obj
 
 
-def boiler(collection, crown, name, location, scale, heading, rim):
+def riveted_mesh(collection, name, seats, material, transform=None):
+    points, faces = [], []
+    profile = ((.78,-.30),(1.,0),(1.,.21),(.68,.59),(.28,.72))
+    sides = 12
+    for point,normal,radius in seats:
+        across = normal.cross(Vector((0,0,1))).normalized()
+        up = across.cross(normal).normalized()
+        start = len(points)
+        for width,depth in profile:
+            for i in range(sides):
+                angle = i*tau/sides
+                vertex = point+radius*(normal*depth+width*(across*cos(angle)+up*sin(angle)))
+                points.append(transform@vertex if transform is not None else vertex)
+        last = start+(len(profile)-1)*sides
+        faces.extend((tuple(reversed(range(start,start+sides))),tuple(range(last,last+sides))))
+        for row in range(len(profile)-1):
+            for i in range(sides):
+                first = start+row*sides
+                following = (i+1)%sides
+                faces.append((first+i,first+following,first+sides+following,first+sides+i))
+    return solid(collection,name,points,faces,material)
+
+
+def armor_collar(collection, name, center, material, transform, *, access_gap=False):
+    # Continuous rolled sheet. The stations around each slot form its actual cut edge.
+    upper_slots = ((1.32,.042,.24),(1.77,.030,.34),(2.31,.047,.26),(2.92,.034,.43),
+                   (3.44,.046,.34),(4.04,.044,.38),(4.55,.037,.28),(5.03,.043,.35),
+                   (5.58,.038,.36),(5.97,.043,.32),(6.44,.044,.44),(6.83,.034,.35))
+    lower_slots = ((1.56,.047,.16),(2.48,.049,.19),(3.19,.041,.18),(4.22,.040,.17),
+                   (4.81,.058,.20),(5.38,.040,.18),(5.83,.053,.17),(6.61,.047,.20))
+    start = 1.11
+    end = tau+.76 if access_gap else start+tau
+    stations = {start,end} if access_gap else {start}
+    stations.update(start+(end-start)*i/91 for i in range(1,91))
+    for angle,half,_ in (*upper_slots,*lower_slots):
+        stations.update((angle-half-.016,angle-half,angle+half,angle+half+.016))
+
+    def slot_depth(slots, angle):
+        return max(depth*min(1,max(0,(half+.016-abs(angle-mid))/.016)) for mid,half,depth in slots)
+
+    def profile_at(angle):
+        top = 11.13+.063*sin(3*angle+.4)+.039*sin(9*angle)-slot_depth(upper_slots,angle)
+        bottom = 10.035+.038*sin(4*angle+.1)+slot_depth(lower_slots,angle)
+        bulge = .036*sin(5*angle+.5)+.020*cos(11*angle)
+        return ((-.30+bulge,bottom+.07),(-.083+bulge,bottom),(.076+bulge,bottom+.072),(.105+bulge,bottom+.18),
+                (.080+bulge,top-.085),(.027+bulge,top),(-.205+bulge,top+.012),(-.30+bulge,top-.060))
+
+    def point(angle,r,z):
+        return Vector((center.x+(4.83+r)*sin(angle),center.y-(5.63+r)*cos(angle),z))
+
+    loops = [[transform@point(angle,r,z) for r,z in profile_at(angle)] for angle in sorted(stations)]
+    loft(collection,name+' | Notched armor collar',loops,material,cyclic=not access_gap)
+
+
+def dome_laps(collection, name, center, radii, material, transform):
+    def surface(a,e,offset):
+        direction = Vector((sin(a)*cos(e),-cos(a)*cos(e),sin(e)))
+        normal = Vector(tuple(value/radius for value,radius in zip(direction,radii,strict=True))).normalized()
+        return center+Vector(tuple(value*radius for value,radius in zip(direction,radii,strict=True)))+normal*offset,normal
+
+    seats = []
+    for i,(angle,end) in enumerate(((-1.04,1.08),(1.08,1.16),(2.75,.96)),1):
+        loops = []
+        for j in range(12):
+            elevation = .10+(end-.10)*j/11
+            loops.append([transform@surface(angle+across,elevation,offset)[0] for across,offset in
+                          ((-.043,-.025),(-.043,.028),(-.025,.061),(.025,.061),(.043,.028),(.043,-.025))])
+        loft(collection,f'{name} | Dome lap {i}',loops,material)
+        for j in range(6):
+            elevation = .14+(end-.19)*j/5
+            point,normal = surface(angle-.010,elevation,.054)
+            seats.append((point,normal,.082))
+    riveted_mesh(collection,name+' | Dome seam rivets',seats,material,transform)
+
+
+def boiler(collection, crown, name, center, radii, location, scale, heading, rim):
     source_shell = crown.objects['Continuous domed crown shell']
-    corners = [source_shell.matrix_world@Vector(v) for v in source_shell.bound_box]
-    center = (sum(corners,Vector())/len(corners))
-    center.z = min(v.z for v in corners)
     facing = Matrix.Rotation(heading,4,'Z')
-    ring_prefixes = ('Crown perimeter walk support slab','Stone parapet course','Crown stone merlon')
+    transform = Matrix.Translation(location) @ facing @ Matrix.Diagonal(Vector((*scale,1))) @ Matrix.Translation(-center)
+    collar_transform = transform @ Matrix.Translation(center) @ Matrix.Diagonal(Vector((.86,.86,1,1))) @ Matrix.Translation(-center)
     for source in crown.objects:
         label = source.name
-        ring = label.startswith(ring_prefixes)
         window = (' crown eye ' in label and label.endswith(('rounded socket','dark face')))
         patch = label in ('Crown fitted repair plate 01','Crown fitted repair plate 03','Crown fitted repair plate 22')
-        if source != source_shell and not (ring or window or patch):
-            continue
-        factor = Matrix.Diagonal(Vector((*scale,1)))
-        if ring:
-            factor[0][0] *= .86
-            factor[1][1] *= .86
-        transform = Matrix.Translation(location) @ facing @ factor @ Matrix.Translation(-center)
-        obj = reposition_mesh(collection,source,name+' | '+label,transform)
-        if ring:
+        if source == source_shell or window or patch:
+            reposition_mesh(collection,source,name+' | '+label,transform)
+        elif label == 'Crown perimeter walk support slab':
+            obj = reposition_mesh(collection,source,name+' | '+label,collar_transform)
             obj.data.materials.clear()
             obj.data.materials.append(rim)
+    armor_collar(collection,name,center,rim,collar_transform)
+    dome_laps(collection,name,center,radii,rim,transform)
 
 
 def bow_shell(collection, metal, rim, inside):
@@ -172,20 +242,30 @@ def bow_shell(collection, metal, rim, inside):
         bevel.width, bevel.segments, bevel.angle_limit = .055, 2, .43
 
     # The side cheeks carry the tube collars, with offset rim heights at each end.
-    for name,start,end,r in (
-        ('Port intake',(-3.50,-20.23,2.74),(-4.36,-21.19,3.35),.49),
-        ('Starboard intake',(1.35,-20.27,2.64),(2.26,-21.37,3.83),.61),
+    for name,start,end,r,sides in (
+        ('Port intake',(-3.50,-20.23,2.74),(-4.36,-21.19,3.35),.49,10),
+        ('Starboard intake',(1.35,-20.27,2.64),(2.26,-21.37,3.83),.61,12),
     ):
         start, end = (Vector(p)-Vector((0,0,face_drop)) for p in (start,end))
         forged_tube(collection,name+' mounting flange', start, end,
-                    [(-.25,r*1.19),(.12,r*1.34),(.19,r*1.34),(.27,r*1.08),
-                     (.27,r*.79),(-.24,r*.79)],rim)
+                    [(-.29,r*1.12),(-.13,r*1.37),(.025,r*1.39),(.08,r*1.34),
+                     (.08,r*1.16),(.19,r*1.16),(.26,r*1.00),(.26,r*.77),(-.29,r*.77)],
+                    rim,sides=sides,smooth=False)
         forged_tube(collection,name+' hollow tube',start,end,
-                    [(.17,r*.93),(.43,r*.88),(.72,r*.84),(.86,r*.89),(.90,r*1.02),
-                     (1.,r*1.02),(1.,r*.72),(.86,r*.70),(.29,r*.72),(.17,r*.74)],metal)
+                    [(.14,r*.94),(.30,r*.94),(.35,r*.84),(.63,r*.79),(.69,r*.84),
+                     (.69,r*.94),(.76,r*.94),(.76,r*.85),(.83,r*.85),(.89,r*1.02),
+                     (.97,r*1.02),(1.,r*.94),(1.,r*.70),(.91,r*.62),(.76,r*.66),(.18,r*.72)],
+                    metal,sides=sides,smooth=False)
         axis = (end-start).normalized()
+        side = axis.cross(Vector((0,0,1))).normalized()
+        up = axis.cross(side)
+        for i,angle in enumerate((.16,1.67,3.29,4.80),1):
+            pin = start.lerp(end,.065)+(side*cos(angle)+up*sin(angle))*r*1.23
+            forged_tube(collection,f'{name} flange fastener {i}',pin,pin+axis*.105,
+                        [(0,r*.085),(.20,r*.127),(.78,r*.127),(1,r*.093),(1,r*.01),(0,r*.01)],
+                        metal,sides=6,smooth=False)
         forged_tube(collection,name+' recessed chamber',start-axis*.15,start+axis*.10,
-                    [(0,r*.79),(1,r*.79),(1,.01),(0,.01)],inside)
+                    [(0,r*.79),(1,r*.79),(1,.01),(0,.01)],inside,sides=sides,smooth=False)
 
     # Folded sheet above the opening. The center stands forward of the shoulders.
     cross_sections = ((-3.62,-19.98,2.27,1.84),(-2.36,-20.57,2.93,1.90),
@@ -317,9 +397,21 @@ def build(scene):
     metal, rim, inside = (clay('Bow blockout '+name,value) for name,value in
                          (('pressure plate',.39),('formed rim',.49),('recess',.22)))
     crown = model.children['CROWN_WATCH_BOILER']
+    dome = crown.objects['Continuous domed crown shell']
+    corners = [dome.matrix_world@Vector(v) for v in dome.bound_box]
+    center = sum(corners,Vector())/len(corners)
+    center.z = min(v.z for v in corners)
+    radii = Vector((max(v.x for v in corners)-center.x,
+                    max(v.y for v in corners)-center.y,max(v.z for v in corners)-center.z))
     seat_boiler_on_house(model,tiers,rim)
-    boiler(tiers,crown,'Offset intermediate boiler',(2.69,-18.30,8.03),(.545,.43,.50),.15,rim)
-    boiler(tiers,crown,'Fore low boiler',(-.88,-18.23,4.92),(.79,.534,.60),-.08,rim)
+    boiler(tiers,crown,'Offset intermediate boiler',center,radii,(2.69,-18.30,8.03),(.545,.43,.50),.15,rim)
+    boiler(tiers,crown,'Fore low boiler',center,radii,(-.88,-18.23,4.92),(.79,.534,.60),-.08,rim)
+    for obj in tuple(crown.objects):
+        if obj.name.startswith(OLD_CROWN_WALL):
+            obj.hide_render = True
+            obj.hide_set(True)
+    armor_collar(tiers,'Crown',center,rim,Matrix.Identity(4),access_gap=True)
+    dome_laps(tiers,'Crown',center,radii,rim,Matrix.Identity(4))
     bow_shell(bow,metal,rim,inside)
     hang_keeper_house(model,bow,metal)
     # Pull the apron back to the side brackets so the shell supplies the forward silhouette.

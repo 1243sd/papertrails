@@ -202,8 +202,9 @@ try {
   const autumnOnly = ['autumn-scene', 'autumn-memories'].includes(process.argv[2]);
   const springJawOnly = process.argv[2] === 'spring-jaw';
   const winterRouteOnly = process.argv[2] === 'winter-route';
+  const preloadOnly = process.argv[2] === 'scene-preload';
 
-  if (!springJawOnly && !autumnOnly && !winterRouteOnly && !['game', 'winter-scene', 'spring-scene'].includes(process.argv[2])) {
+  if (!springJawOnly && !autumnOnly && !winterRouteOnly && !preloadOnly && !['game', 'winter-scene', 'spring-scene'].includes(process.argv[2])) {
     await load(origin + '/__checks');
     for (const id of ['companions', 'treasure-sites', 'treasure-progress', 'treasure-pack', 'treasure-ui']) {
       if (process.argv[2] && process.argv[2] !== id) continue;
@@ -211,7 +212,7 @@ try {
       console.log(id + ':', typeof result === 'string' ? result : '通过');
     }
   }
-  if (springJawOnly || winterRouteOnly || autumnOnly || !process.argv[2] || ['game', 'winter-scene', 'spring-scene'].includes(process.argv[2])) {
+  if (springJawOnly || winterRouteOnly || preloadOnly || autumnOnly || !process.argv[2] || ['game', 'winter-scene', 'spring-scene'].includes(process.argv[2])) {
     const testMute = process.env.PAPERTRAILS_CABIN_AUDIO === '1' ? '0' : '1';
     const url = origin + '/?seed=7&quality=low&mute=' + testMute + '&hint=0&cabinDebug=1' + (springJawOnly ? '&springJaw=1' : '');
     for (const reloaded of [false, true]) {
@@ -224,6 +225,14 @@ try {
         await wait(125);
       }
       assert(ready, 'Game did not finish booting');
+      if (preloadOnly) {
+        await evaluate(`(async () => {
+          const { checkScenePreload } = await import('/tests/scene-preload.browser.js');
+          await checkScenePreload(window.__papertrailsTest);
+        })()`, 240_000);
+        console.log('scene-preload: 四季资源后台准备、春季资源复用和地图焦点通过');
+        break;
+      }
       if (winterRouteOnly) {
         await command('Emulation.setDeviceMetricsOverride', { width: 720, height: 420, deviceScaleFactor: 1, mobile: false });
         const route = await evaluate(`(async () => {

@@ -17,6 +17,15 @@ function key(code, type = 'keydown') {
   window.dispatchEvent(new KeyboardEvent(type, { code, key: code === 'ShiftLeft' ? 'Shift' : code, bubbles: true, cancelable: true }));
 }
 
+export async function openWinterMemories(dialog) {
+  const room = dialog.querySelector('iframe:not([hidden])').contentWindow;
+  room.dispatchEvent(new room.KeyboardEvent('keydown', { key: 'F3', bubbles: true, cancelable: true }));
+  const album = room.document.querySelector('.cabin-object-menu[open] [data-object="winter-memories"]');
+  assert(album, '场景道具应包含书架相册');
+  album.click();
+  await until(() => !dialog.querySelector('[data-memory-panel]').hidden);
+}
+
 export async function fixturePack(version = 1) {
   const canvas = document.createElement('canvas');
   canvas.width = 480;
@@ -125,7 +134,7 @@ export async function checkGame(app, capture, reloaded = false) {
     visit(winterApproach(treasures.sites.find((site) => site.id === 'winter')));
     key('KeyF');
     assert(await game.winter.ready === true && winter.getAttribute('aria-label') === '雪夜来信', '刷新后要直接进入木屋');
-    clickWinter('[data-memories]');
+    await openWinterMemories(winter);
     assert(winter.querySelector('[data-caption]').textContent.includes('月光落在雪地上'), '刷新后应保留多照片 ZIP');
     clickWinter('[data-letter-tab]');
     assert(winter.querySelector('[data-letter]').dataset.animateLetter === 'false' && winter.querySelector('.winter-letter'), '刷新后应直接显示已读过的冬季来信');
@@ -650,7 +659,7 @@ export async function checkGame(app, capture, reloaded = false) {
       assert(winter.open && !dialog.open && game.modal() && traveller.position.distanceTo(feet) < .001, '冬季应进入木屋并锁定输入');
       assert(document.querySelector('.treasure-prompt').hidden, '进屋后应隐藏地图开箱提示');
       assert(await game.winter.ready, '首次开箱后木屋应完成首帧');
-      clickWinter('[data-memories]');
+      await openWinterMemories(winter);
       assert(winter.querySelector('[data-caption]').textContent === '冬日纪念照', '旧版单照片应进入相册');
       clickWinter('[data-letter-tab]');
       assert(winter.querySelector('[data-letter]').dataset.animateLetter === 'true' && winter.querySelector('.winter-envelope'), '冬季首次应拆信');
@@ -662,7 +671,7 @@ export async function checkGame(app, capture, reloaded = false) {
       assert(!winter.open && document.activeElement === canvas, '返回地图应将焦点交给原画布');
       key('KeyF');
       assert(await game.winter.ready, '重开冬季宝箱应直接进入木屋');
-      clickWinter('[data-memories]');
+      await openWinterMemories(winter);
       clickWinter('[data-letter-tab]');
       assert(winter.querySelector('[data-letter]').dataset.animateLetter === 'false', '重读应直接展示信件');
       clickWinter('[data-memory-panel] [data-close-panel]');

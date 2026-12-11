@@ -6,6 +6,7 @@
 // update order each tick (after world/life update): explore tracking -> scraps -> lanterns -> atlasmap.
 import { TILE_SIZE } from '../core/config.js';
 import { biomeAt } from '../core/biomes.js';
+import { waitForIdle } from '../core/idle.js';
 import { createProgress } from './progress.js';
 import { createScraps } from './scraps.js';
 import { createLanterns } from './lanterns.js';
@@ -39,6 +40,8 @@ export function createGame(deps) {
   const parts = [game.scraps, game.lanterns, game.atlasmap, game.treasures];
   let lastCx = NaN;
   let lastCz = NaN;
+  let warming;
+  let disposed = false;
 
   game.update = (dt) => {
     const p = traveller.position;
@@ -51,7 +54,24 @@ export function createGame(deps) {
   game.settle = () => { for (const part of parts) if (part.settle) part.settle(); };
   /** True while a game overlay owns input. */
   game.modal = () => !!(game.atlasmap.open || game.treasures.open);
+  game.preloadScenes = () => warming ??= (async () => {
+    for (const season of [game.winter, game.autumn, game.spring, game.summer]) {
+      if (!season) continue;
+      await waitForIdle();
+      while (!disposed && (document.hidden || game.modal() || game.treasureScene())) {
+        await new Promise((resolve) => setTimeout(resolve, 750));
+        await waitForIdle();
+      }
+      if (disposed) return;
+      try {
+        await season.preload();
+      } catch (error) {
+        if (!disposed) console.warn('Season preload failed. The scene can retry on entry.', error);
+      }
+    }
+  })();
   game.dispose = () => {
+    disposed = true;
     for (const part of parts) part.dispose();
     for (const season of scenes) season?.dispose();
     progress.dispose();

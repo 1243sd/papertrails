@@ -24,6 +24,7 @@ export interface SettingsState {
   /** 0..1，0 = 只剩余烬 */
   fireLevel: number;
   aurora: boolean;
+  auroraPalette: number;
   snow: boolean;
   dust: boolean;
   /** 壁炉台小黑板上写日期 + 倒计时（关掉只画一棵小树） */
@@ -68,6 +69,7 @@ export const DEFAULT_SETTINGS: SettingsState = {
   dayMode: 'follow',
   fireLevel: 0.7,
   aurora: true,
+  auroraPalette: 0,
   snow: true,
   dust: true,
   chalkboard: true,

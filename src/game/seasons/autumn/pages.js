@@ -5,6 +5,16 @@ const portraits = {
 const avenuePrint = new URL('./art/lane.webp', import.meta.url).href;
 const greetingSticker = new URL('./art/greeting.png', import.meta.url).href;
 
+export function preloadAutumnArt() {
+  const paper = new URL('./art/paper.webp', import.meta.url).href;
+  return Promise.allSettled([...Object.values(portraits), avenuePrint, greetingSticker, paper].map((src) => {
+    const image = new Image();
+    image.fetchPriority = 'low';
+    image.src = src;
+    return image.decode();
+  }));
+}
+
 export function node(tag, className, text) {
   const element = document.createElement(tag);
   if (className) element.className = className;

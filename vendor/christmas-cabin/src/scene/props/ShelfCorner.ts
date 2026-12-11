@@ -35,6 +35,7 @@ const SHELF_TOP = SHELF.height + 0.06;
 
 export class ShelfCorner {
   readonly group = new THREE.Group();
+  readonly floor = new THREE.Group();
 
   constructor() {
     this.group.name = 'shelf-corner';
@@ -51,8 +52,7 @@ export class ShelfCorner {
     frame.scale.setScalar(1.35);
     this.group.add(frame);
     this.group.add(shelfLantern(DISPLAY.lower.lanternX, shelfSurfaceY(DISPLAY.lower.lv), SHELF_ITEM_Z + 0.03));
-    this.group.add(sledCorner());
-    this.group.add(coneBasket());
+    this.floor.add(sledCorner(), coneBasket());
   }
 }
 
@@ -737,10 +737,19 @@ function sledCorner(): THREE.Group {
   void topY;
 
   // —— 斜靠：底部着地，上端往书架方向靠 ——
-  standing.rotation.x = -0.3;
   root.add(standing);
-  root.add(contactShadow(0.55, 0.3, 0.5, 0.002));
-  root.position.set(-3.47, 0, -3.18);
+  if (import.meta.env.MODE === 'papertrails') {
+    // 放平在过道左侧，给书架下两层留出视线。
+    standing.rotation.x = -Math.PI / 2;
+    const shadow = contactShadow(0.55, 0.9, 0.5, 0.002);
+    shadow.position.z = -0.45;
+    root.add(shadow);
+    root.position.set(-2.75, 0, -0.68);
+  } else {
+    standing.rotation.x = -0.3;
+    root.add(contactShadow(0.55, 0.3, 0.5, 0.002));
+    root.position.set(-3.47, 0, -3.18);
+  }
   root.rotation.y = 0.22;
   return root;
 }
@@ -775,7 +784,8 @@ function coneBasket(): THREE.Group {
   });
   g.add(pineCones(cones));
   g.add(contactShadow(0.42, 0.32, 0.45, 0.002));
-  g.position.set(-3.52, 0, -2.78);
+  if (import.meta.env.MODE === 'papertrails') g.position.set(-3.28, 0, -1.85);
+  else g.position.set(-3.52, 0, -2.78);
   g.rotation.y = 0.35;
   return g;
 }

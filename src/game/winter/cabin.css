@@ -31,11 +31,27 @@
 .winter-cabin :focus-visible { outline: 2px solid #f6d7a0; outline-offset: 3px; }
 .winter-cabin [hidden] { display: none !important; }
 
+.cabin-shortcuts {
+  z-index: 1;
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  left: max(1rem, env(safe-area-inset-left));
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  max-width: calc(100% - 2rem);
+}
+.cabin-shortcuts button { display: inline-flex; align-items: center; gap: .55rem; font-size: .875rem; }
+.cabin-shortcuts button:active { background: #44271e; }
+.cabin-shortcuts span { min-inline-size: 2em; color: #f0cf9e; }
+.cabin-shortcuts [data-tree-state] { min-inline-size: 4em; }
+
 .cabin-navigation {
   z-index: 1;
   position: absolute;
-  bottom: max(1rem, env(safe-area-inset-bottom));
-  right: max(1rem, env(safe-area-inset-right));
+  bottom: 0;
+  right: 0;
+  padding: 0 max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -44,11 +60,84 @@
 }
 @media (hover: hover) {
   .cabin-navigation { opacity: 0; }
-  .cabin-navigation:hover, .cabin-navigation:focus-within { opacity: 1; }
+  .cabin-navigation:hover, .cabin-navigation:has(:focus-visible) { opacity: 1; }
   .cabin-navigation [data-exit] { min-width: 6rem; }
 }
-.cabin-load { z-index: 1; padding: 1rem; text-align: center; }
-.cabin-load button { margin: .2rem; }
+.cabin-load {
+  --flight-position: 0;
+  --flight-duration: 0s;
+  --sleigh-width: clamp(7rem, 30vw, 12rem);
+  z-index: 2;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 1rem;
+  text-align: center;
+  background:
+    radial-gradient(1px 1px at 18% 26%, #dfd0aa 98%, transparent),
+    radial-gradient(1.5px 1.5px at 29% 36%, #acb2c1 98%, transparent),
+    radial-gradient(1px 1px at 47% 19%, #f4dfbc 98%, transparent),
+    radial-gradient(2px 2px at 69% 26%, #f4dfbc 98%, transparent),
+    radial-gradient(1px 1px at 83% 34%, #acb2c1 98%, transparent),
+    radial-gradient(ellipse at 50% 115%, #4b2e29, transparent 68%),
+    radial-gradient(ellipse at 50% 22%, #202739, #141823 68%, #101019);
+}
+.cabin-load[data-stage="traveling"] { --flight-position: .3; --flight-duration: 6s; }
+.cabin-load[data-stage="approaching"] { --flight-position: .88; --flight-duration: 10s; }
+.cabin-load[data-stage="arrived"] { --flight-position: 1; --flight-duration: 280ms; }
+.cabin-load[data-stage="error"] .cabin-route { visibility: hidden; }
+.cabin-route { position: relative; width: min(31rem, 100%); height: 4.5rem; }
+.cabin-route::before, .cabin-route::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 1rem;
+}
+.cabin-route::before { background: #b6a69938; }
+.cabin-route::after {
+  background: linear-gradient(90deg, #ba774b, #f8d9a0);
+  box-shadow: 0 0 9px #f4b86571;
+  transform: scaleX(var(--flight-position));
+  transform-origin: left center;
+}
+.cabin-flight {
+  position: absolute;
+  inset: 0 var(--sleigh-width) 0 0;
+  transform: translateX(calc(100% * var(--flight-position)));
+}
+.cabin-flight, .cabin-route::after {
+  transition: transform var(--flight-duration) cubic-bezier(.18, .7, .26, 1);
+}
+.cabin-flight canvas {
+  position: absolute;
+  left: 0;
+  bottom: .4rem;
+  width: var(--sleigh-width);
+  height: auto;
+  filter: sepia(.45) drop-shadow(0 0 6px #f8c7759e);
+}
+.cabin-load p {
+  margin: 1.2rem 0 .5rem;
+  color: #ffe5bc;
+  font: 500 1.3rem/1.5 Georgia, 'Noto Serif SC', 'Songti SC', serif;
+}
+.cabin-load p:focus { outline: none; }
+.cabin-load-actions { display: flex; gap: .65rem; align-items: center; }
+.cabin-load-actions [data-exit] {
+  color: #e1cbb1;
+  background: transparent;
+  border-color: transparent;
+  font-size: .875rem;
+  min-height: 2.25rem;
+}
+.cabin-load-actions [data-exit]:hover { background: #f3d6af17; border-color: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .cabin-flight, .cabin-route::after { transition: none; }
+}
 .cabin-panel {
   z-index: 2;
   box-sizing: border-box;

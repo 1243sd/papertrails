@@ -93,7 +93,7 @@ export function createSpring({ renderer, controls, assets, audio }) {
   const pointer = new THREE.Vector2();
   const bufferSize = new THREE.Vector2();
   const scroll = { ArrowDown: 59, ArrowUp: -59, PageDown: 682, PageUp: -682, End: Infinity, Home: -Infinity };
-  let stage, reveal, motion, resolve;
+  let stage, prepared, reveal, motion, resolve;
   let pack, previousFocus, photosReady;
   let packState = 'loading';
   let press, suppressClick = false;
@@ -187,9 +187,23 @@ export function createSpring({ renderer, controls, assets, audio }) {
     motion.positionCamera();
   }
 
+  function preload() {
+    if (stage || prepared) return (stage ?? prepared).ready;
+    const candidate = createSpringStage({ assets, debug, jawPreview });
+    prepared = candidate;
+    return candidate.ready.catch((error) => {
+      if (prepared === candidate) {
+        prepared = undefined;
+        candidate.dispose();
+      }
+      throw error;
+    });
+  }
+
   function open() {
     if (stage) return;
-    stage = createSpringStage({ assets, debug, jawPreview });
+    stage = prepared ?? createSpringStage({ assets, debug, jawPreview });
+    prepared = undefined;
     reveal = createSpringReveal(stage);
     motion = createSpringMotion(stage, reveal, () => reducedMotion.matches, audio);
     const current = stage;
@@ -398,12 +412,19 @@ export function createSpring({ renderer, controls, assets, audio }) {
     get active() { return !!stage; },
     get ready() { return stage?.ready; },
     get photosReady() { return photosReady; },
-    open, close, escape, update, render,
+    preload, open, close, escape, update, render,
     setPack(value, status = value ? 'ready' : 'empty') {
       pack = value;
       packState = status;
       if (stage) loadPack();
     },
-    dispose() { close(); unsubscribe(); window.removeEventListener('blur', blur); dialog.remove(); },
+    dispose() {
+      close();
+      prepared?.dispose();
+      prepared = undefined;
+      unsubscribe();
+      window.removeEventListener('blur', blur);
+      dialog.remove();
+    },
   };
 }

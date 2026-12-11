@@ -3,7 +3,7 @@ import { LANG } from '../../app/i18n';
 import { hitbox, type Interaction } from '../../interaction/Interaction';
 import { DISPLAY, SHELF_ITEM_Z, shelfSurfaceY } from '../Bookshelf';
 
-export function addMemoryAlbum(scene: THREE.Scene, interaction: Interaction, open: () => void): void {
+export function addMemoryAlbum(shelf: THREE.Group, interaction: Interaction, open: () => void): void {
   const group = new THREE.Group();
   group.position.set(DISPLAY.lower.frameX + 0.15, shelfSurfaceY(DISPLAY.lower.lv) + 0.105, SHELF_ITEM_Z + 0.11);
   group.rotation.y = -0.15;
@@ -28,6 +28,6 @@ export function addMemoryAlbum(scene: THREE.Scene, interaction: Interaction, ope
   const pages = new THREE.Mesh(new THREE.BoxGeometry(0.158, 0.207, 0.022), new THREE.MeshStandardMaterial({ color: '#caa57f' }));
   const hit = hitbox(new THREE.BoxGeometry(0.19, 0.23, 0.08));
   group.add(pages, cover, hit);
-  scene.add(group);
+  shelf.add(group);
   interaction.register({ id: 'winter-memories', hitboxes: [hit], hint: () => LANG === 'en' ? 'Winter Memories' : '冬日回忆', shots: ['overview'], onClick: open });
 }

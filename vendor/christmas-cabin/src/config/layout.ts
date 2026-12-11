@@ -27,11 +27,12 @@ export const ROOM = {
   wallThickness: 0.22,
 } as const;
 
+const overviewX = import.meta.env.MODE === 'papertrails' ? -0.12 : 0.15;
 export const CAMERA = {
-  position: new Vector3(0.15, 1.45, 4.6),
-  target: new Vector3(0.15, 1.2, -4.0),
+  position: new Vector3(overviewX, 1.45, 4.6),
+  target: new Vector3(overviewX, 1.2, -4.0),
   /** 16:9 下的垂直视场角；更窄的屏幕会自动加大以保证水平构图不被裁掉 */
-  fov: 33,
+  fov: import.meta.env.MODE === 'papertrails' ? 37 : 33,
   designAspect: 16 / 9,
   /** 鼠标视差的最大位移（米），刻意很小，只为增加纵深感 */
   parallax: new Vector3(0.09, 0.045, 0),
@@ -68,8 +69,8 @@ export const FIREPLACE = {
 export const MANTEL_Z = (FIREPLACE.breastFront + FIREPLACE.shelfFront) / 2;
 
 export const TREE = {
-  x: -1.55,
-  z: -2.75,
+  x: import.meta.env.MODE === 'papertrails' ? -1.22 : -1.55,
+  z: import.meta.env.MODE === 'papertrails' ? -2.88 : -2.75,
   height: 2.85,
   baseRadius: 1.02,
   trunkHeight: 0.3,
@@ -104,8 +105,8 @@ export const SHELF = {
 } as const;
 
 export const LAMP = {
-  x: -2.82,
-  z: -3.35,
+  x: import.meta.env.MODE === 'papertrails' ? -2.42 : -2.82,
+  z: import.meta.env.MODE === 'papertrails' ? -3.46 : -3.35,
   height: 1.56,
 } as const;
 
@@ -138,6 +139,9 @@ export const CAT_BED = {
   z: -2.2,
   radius: 0.3,
 } as const;
+
+/** 狸花猫的小窝挨在玄猫右边，略靠炉前地毯的外侧。 */
+export const TABBY_BED = { x: 0.91, z: -2.15, radius: 0.285 } as const;
 
 /** 炉台两侧的拐杖糖 */
 export const CANDY_CANES = [

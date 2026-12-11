@@ -3,7 +3,7 @@
  */
 import * as THREE from 'three';
 import { audio } from '../audio/AudioEngine';
-import { CAMERA } from '../config/layout';
+import { CAMERA, TABBY_BED } from '../config/layout';
 import { PERSONAL } from '../config/personal';
 import { particles } from '../effects/Particles';
 import { CursorTrail } from '../effects/CursorTrail';
@@ -75,7 +75,7 @@ export class App {
   private readonly window: ArchedWindow;
   private readonly clock: MantelClock;
   private readonly dust: DustMotes;
-  private readonly cat: SleepingCat;
+  private readonly cats: SleepingCat[];
   private readonly table: CoffeeTable;
   private readonly gramophone: Gramophone;
   private readonly fireworks = new Fireworks();
@@ -124,9 +124,11 @@ export class App {
     add(sconces.group);
     const wallGarland = new WallGarland();
     add(wallGarland.group);
-    add(buildBookshelf());
+    const bookshelf = buildBookshelf();
     const shelfCorner = new ShelfCorner();
-    add(shelfCorner.group);
+    bookshelf.add(shelfCorner.group);
+    add(bookshelf);
+    add(shelfCorner.floor);
     this.sunlight = new Sunlight();
     add(this.sunlight.group);
     this.fireplace = new Fireplace();
@@ -148,8 +150,10 @@ export class App {
     add(this.table.group);
     const floorLamp = new FloorLamp();
     add(floorLamp.group);
-    this.cat = new SleepingCat();
-    add(this.cat.group);
+    const inGame = import.meta.env.MODE === 'papertrails';
+    this.cats = [new SleepingCat(inGame ? 'black' : 'ginger')];
+    if (inGame) this.cats.push(new SleepingCat('tabby', TABBY_BED));
+    for (const cat of this.cats) add(cat.group);
     const canes = new CandyCanes();
     add(canes.group);
     const plush = new Plushies();
@@ -181,7 +185,7 @@ export class App {
 
     // —— 交互登记（只注册隐形碰撞盒） ——
     const I = this.interaction;
-    if (openMemories) addMemoryAlbum(this.scene, I, openMemories);
+    if (openMemories) addMemoryAlbum(bookshelf, I, openMemories);
     for (const it of [
       this.tree.interactive,
       ...polaroids.interactives,
@@ -189,7 +193,7 @@ export class App {
       ...this.fireplace.interactives,
       this.window.interactive,
       this.clock.interactive,
-      this.cat.interactive,
+      ...this.cats.map((cat) => cat.interactive),
       ...this.gramophone.interactives,
       ...canes.interactives,
       ...plush.interactives,
@@ -252,7 +256,7 @@ export class App {
     onHoliday((mode) => {
       const xmas = mode === 'christmas';
       presents.setChristmas(xmas);
-      this.cat.setHat(xmas);
+      for (const cat of this.cats) cat.setHat(xmas);
       this.window.setChristmas(xmas);
       holidayDecor.setMode(mode);
     });
@@ -400,7 +404,7 @@ export class App {
     this.window.update(dt);
     this.dust.update(dt);
     this.clock.update();
-    this.cat.update(t);
+    this.cats.forEach((cat, index) => cat.update(t + index));
     this.table.update(dt);
     this.gramophone.update(dt);
     this.fireworks.update(dt);

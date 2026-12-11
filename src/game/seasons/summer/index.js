@@ -1,17 +1,11 @@
 import { ACESFilmicToneMapping, PCFShadowMap, WebGLRenderTarget } from 'three';
 import { bus } from '../../../core/events.js';
+import { waitForIdle } from '../../../core/idle.js';
 import { createSummerController } from './controller.js';
 import { createSummerStage } from './stage.js';
 import cricketsUrl from '../../../audio/crickets.wav?url';
 import weddingMusicUrl from '../../../audio/wendding.wav?url';
 import './summer.css';
-
-function idle() {
-  return new Promise(resolve => {
-    if (globalThis.requestIdleCallback) requestIdleCallback(resolve, { timeout: 1500 });
-    else setTimeout(resolve, 50);
-  });
-}
 
 export function createSummer({ renderer, controls, quality, audio, music }) {
   const root = document.getElementById('treasure-ui');
@@ -74,7 +68,7 @@ export function createSummer({ renderer, controls, quality, audio, music }) {
   function preload() {
     if (disposed) return Promise.resolve(false);
     return warming ??= (async () => {
-      await idle();
+      await waitForIdle();
       if (disposed) return false;
       const entry = prepareStage();
       await entry.ready;
@@ -83,7 +77,7 @@ export function createSummer({ renderer, controls, quality, audio, music }) {
       const target = new WebGLRenderTarget(32, 32);
       try {
         for (const night of [true, false]) {
-          await idle();
+          await waitForIdle();
           if (!available()) return false;
           const playingNight = nightButton.getAttribute('aria-pressed') === 'true';
           if (stage && (!night || playingNight)) continue;
@@ -106,7 +100,7 @@ export function createSummer({ renderer, controls, quality, audio, music }) {
           }
           await shaders;
         }
-        await idle();
+        await waitForIdle();
         if (!available()) return false;
         if (stage) return true;
         withSummerRenderer(() => {

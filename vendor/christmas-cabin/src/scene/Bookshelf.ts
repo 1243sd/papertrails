@@ -11,6 +11,16 @@ import { Rng } from '../utils/random';
 import { addGlow, boxAt, createGlowUniforms, mesh } from './helpers';
 import { materials } from './materials';
 
+const centerX = (SHELF.minX + SHELF.maxX) / 2;
+const centerZ = ROOM.backZ + SHELF.depth / 2;
+const inGame = import.meta.env.MODE === 'papertrails';
+const shelfTransform = new THREE.Matrix4();
+if (inGame) {
+  shelfTransform.makeRotationY(THREE.MathUtils.degToRad(30));
+  const center = new THREE.Vector3(centerX, 0, centerZ);
+  shelfTransform.setPosition(center.clone().add(new THREE.Vector3(0.4, 0, 0.51)).sub(center.applyMatrix4(shelfTransform)));
+}
+
 /**
  * 落地灯在书架右侧书脊上的暖光：落地灯点光几乎平行于书脊面，照不出层次，
  * 这里用零开销的高斯衰减反射光补一点——只在靠灯的右半边，书脊的烫金与搁板边缘被勾出来，
@@ -45,11 +55,18 @@ export const DISPLAY = {
 } as const;
 
 /** 书架顶灯串照在书脊上的暖光：上面几层亮、往下渐暗（灯串在 ShelfCorner 里） */
-const lampWash = createGlowUniforms(new THREE.Vector3(RIGHT_BAY_X0 + 0.5, SHELF.height - 0.3, ROOM.backZ + SHELF.depth - 0.05), '#ffc887', new THREE.Vector3(0.65, 0.8, 0.35));
+const lampWash = createGlowUniforms(
+  (inGame
+    ? new THREE.Vector3(centerX, SHELF.height * 0.58, ROOM.backZ + SHELF.depth)
+    : new THREE.Vector3(RIGHT_BAY_X0 + 0.5, SHELF.height - 0.3, ROOM.backZ + SHELF.depth - 0.05)
+  ).applyMatrix4(shelfTransform),
+  '#ffc887',
+  inGame ? new THREE.Vector3(1.2, 1.6, 0.75) : new THREE.Vector3(0.65, 0.8, 0.35),
+);
 
 /** 展示格里小烛灯的暖光（黄昏和其他蜡烛一起点亮） */
 const lanternWash = createGlowUniforms(
-  new THREE.Vector3(DISPLAY.lower.lanternX, shelfSurfaceY(DISPLAY.lower.lv) + 0.1, SHELF_ITEM_Z),
+  new THREE.Vector3(DISPLAY.lower.lanternX, shelfSurfaceY(DISPLAY.lower.lv) + 0.1, SHELF_ITEM_Z).applyMatrix4(shelfTransform),
   '#ffa860',
   new THREE.Vector3(0.28, 0.2, 0.25),
 );
@@ -91,12 +108,13 @@ function bookMaterial(): THREE.MeshStandardMaterial {
 export function buildBookshelf(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'bookshelf';
+  g.applyMatrix4(shelfTransform);
   const M = materials();
   const W = SHELF.maxX - SHELF.minX;
-  const cx = (SHELF.minX + SHELF.maxX) / 2;
+  const cx = centerX;
   const D = SHELF.depth;
   const zBack = ROOM.backZ;
-  const zc = zBack + D / 2;
+  const zc = centerZ;
   const H = SHELF.height;
   const wood = M.walnut.clone();
   addGlow(wood, lampSpill);

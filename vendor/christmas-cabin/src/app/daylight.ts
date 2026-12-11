@@ -574,6 +574,11 @@ export function onDaylight(fn: (d: DayState) => void): void {
   fn(day);
 }
 
+export function resetDaylight(): void {
+  sample(currentHour(), day);
+  for (const fn of subs) fn(day);
+}
+
 /** 每帧：目标值 → 平滑逼近 → 通知订阅者 */
 export function updateDaylight(dt: number): void {
   sample(currentHour(), target);

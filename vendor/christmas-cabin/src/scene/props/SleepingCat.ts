@@ -15,7 +15,7 @@ import { audio } from '../../audio/AudioEngine';
 import { CAT_BED } from '../../config/layout';
 import { particles } from '../../effects/Particles';
 import { hitbox, type Interactive } from '../../interaction/Interaction';
-import { catBodyTexture, catHeadTexture, catTailTexture } from '../../textures/plush';
+import { catBodyTexture, catHeadTexture, catTailTexture, plushTintTexture, type CatCoat } from '../../textures/plush';
 import { addFur } from '../fur';
 import { addGlow, createGlowUniforms, mesh, taperedTube } from '../helpers';
 import { materials } from '../materials';
@@ -80,18 +80,23 @@ export class SleepingCat {
   private headLift = 0;
   private headBase = new THREE.Vector3();
 
-  constructor() {
-    this.group.name = 'sleeping-cat';
+  constructor(coat: CatCoat, bed: { x: number; z: number; radius: number } = CAT_BED) {
+    const tabby = coat === 'tabby';
+    this.group.name = tabby ? 'sleeping-cat-tabby' : 'sleeping-cat';
+    this.head.name = 'cat-head';
     const M = materials();
-    const furProps = { roughness: 0.95, sheen: 0.55, sheenRoughness: 0.7, sheenColor: new THREE.Color('#ffd7a8') };
-    const bodyMat = new THREE.MeshPhysicalMaterial({ map: catBodyTexture(), ...furProps });
-    const headMat = new THREE.MeshPhysicalMaterial({ map: catHeadTexture(), ...furProps });
-    const tailMat = new THREE.MeshPhysicalMaterial({ map: catTailTexture(), ...furProps });
-    const earMat = new THREE.MeshPhysicalMaterial({ color: '#c3732f', ...furProps });
-    const pink = new THREE.MeshStandardMaterial({ color: '#d8968c', roughness: 0.7 });
-    const whiskerMat = new THREE.MeshStandardMaterial({ color: '#f4ece0', roughness: 0.4 });
+    const blackCoat = coat === 'black';
+    const coatColor = blackCoat ? '#333038' : 0xffffff;
+    const furProps = { roughness: 0.95, sheen: tabby ? 0.28 : 0.55, sheenRoughness: 0.7, sheenColor: new THREE.Color(blackCoat || tabby ? '#a99a96' : '#ffd7a8') };
+    const bodyMat = new THREE.MeshPhysicalMaterial({ color: coatColor, map: blackCoat ? plushTintTexture() : catBodyTexture(tabby), ...furProps });
+    const headMat = new THREE.MeshPhysicalMaterial({ map: catHeadTexture(coat), ...furProps });
+    const tailMat = new THREE.MeshPhysicalMaterial({ color: coatColor, map: blackCoat ? plushTintTexture() : catTailTexture(tabby), ...furProps });
+    const earColors = { black: '#302d35', ginger: '#c3732f', tabby: '#3a3027' };
+    const earMat = new THREE.MeshPhysicalMaterial({ color: earColors[coat], ...furProps });
+    const innerEarMat = new THREE.MeshStandardMaterial({ color: blackCoat ? '#765961' : '#d8968c', roughness: 0.7 });
+    const whiskerMat = new THREE.MeshStandardMaterial({ color: blackCoat ? '#c9bcb1' : '#f4ece0', roughness: 0.4 });
     // 猫背对炉火：正面只有地毯反射回来的火光。用零开销的高斯反射光模拟（猫窝前方、贴地），毛的壳层一起接收
-    const rugBounce = createGlowUniforms(new THREE.Vector3(CAT_BED.x + 0.05, 0.05, CAT_BED.z + 0.45), '#ff9a50', new THREE.Vector3(0.55, 0.4, 0.55));
+    const rugBounce = createGlowUniforms(new THREE.Vector3(bed.x + 0.05, 0.05, bed.z + 0.45), '#ff9a50', new THREE.Vector3(0.55, 0.4, 0.55));
     rugBounce.uGlowStrength.value = 0.42;
     for (const m of [bodyMat, headMat, tailMat, earMat]) addGlow(m, rugBounce);
 
@@ -113,7 +118,10 @@ export class SleepingCat {
         64,
       ),
       // 猫窝单独一份更哑的丝绒：只在掠射角有一点绒光，不像塑料一样反光
-      new THREE.MeshPhysicalMaterial({ color: '#6e0d14', roughness: 1, sheen: 0.8, sheenRoughness: 0.75, sheenColor: new THREE.Color('#d4605a') }),
+      new THREE.MeshPhysicalMaterial({
+        color: tabby ? '#374c3a' : '#6e0d14', roughness: 1, sheen: 0.8, sheenRoughness: 0.75,
+        sheenColor: new THREE.Color(tabby ? '#879167' : '#d4605a'),
+      }),
     );
     this.group.add(cushion);
     const piping = mesh(new THREE.TorusGeometry(0.315, 0.0045, 6, 96), M.brass, { cast: false });
@@ -154,6 +162,7 @@ export class SleepingCat {
     const bodyGeo = mergeGeometries([torso, haunch, ...paws], false)!;
     bodyGeo.computeVertexNormals();
     this.body = mesh(bodyGeo, bodyMat);
+    this.body.name = 'cat-body';
     this.group.add(this.body);
     addFur(this.body, { length: 0.0075, density: [360, 260], layers: 11, gravity: 0.0012, rootShade: 0.32, glow: rugBounce });
 
@@ -196,7 +205,7 @@ export class SleepingCat {
       outer.position.y = 0.016;
       ear.add(outer);
       addFur(outer, { length: 0.003, density: [120, 40], layers: 8, rootShade: 0.5, glow: rugBounce });
-      const inner = mesh(new THREE.ConeGeometry(0.02, 0.026, 20), pink, { cast: false });
+      const inner = mesh(new THREE.ConeGeometry(0.02, 0.026, 20), innerEarMat, { cast: false });
       inner.position.set(0, 0.012, 0.006);
       inner.scale.z = 0.3;
       ear.add(inner);
@@ -246,17 +255,17 @@ export class SleepingCat {
     this.group.traverse((o) => {
       if (o instanceof THREE.Mesh) o.castShadow = false;
     });
-    this.group.position.set(CAT_BED.x, 0, CAT_BED.z);
-    this.group.rotation.y = 0.15;
-    this.group.scale.setScalar(CAT_BED.radius / 0.3);
+    this.group.position.set(bed.x, 0, bed.z);
+    this.group.rotation.y = tabby ? -0.48 : 0.15;
+    this.group.scale.setScalar(bed.radius / 0.3);
 
     const hb = hitbox(new THREE.BoxGeometry(0.66, 0.32, 0.66), 0, 0.15, 0);
     this.group.add(hb);
     this.interactive = {
-      id: 'cat',
+      id: tabby ? 'cat-tabby' : 'cat',
       hitboxes: [hb],
       shots: ['overview'],
-      hint: () => '嘘… 摸摸睡着的猫咪',
+      hint: () => `嘘… 摸摸${tabby ? '狸花猫' : blackCoat ? '玄猫' : '睡着的猫咪'}`,
       onHover: (on) => {
         if (on) this.twitchEars(0.25);
       },

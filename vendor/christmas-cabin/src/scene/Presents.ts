@@ -143,7 +143,7 @@ export class Presents {
 
   /** 由 App 注入：打开第 i 个礼盒里的纸片（0–2 兑换券，3 = 圣诞信），from 是盒口的世界坐标，纸片收回后回调 */
   openCard: (index: number, from: THREE.Vector3, onClosed: () => void) => void = (_i, _f, done) => done();
-  /** 圣诞金色礼盒（平安夜 18:00 到圣诞节当天才出现） */
+  /** 圣诞金色礼盒（平安夜 21:00 到圣诞节结束） */
   private christmasBox: THREE.Group | null = null;
   private christmas = false;
 
