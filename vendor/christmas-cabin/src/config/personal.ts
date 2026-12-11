@@ -244,7 +244,7 @@ declare global {
 export let PERSONAL: PersonalContent = parse(window.CABIN_PERSONAL);
 
 export function setEmbeddedPersonal(value: unknown): void {
-  if (obj(value)) PERSONAL = parse({ ...obj(window.CABIN_PERSONAL), ...obj(value) });
+  if (obj(value)) PERSONAL = parse(value);
 }
 
 /* ------------------------------------------------------------------ */

@@ -223,13 +223,14 @@ export function createMusic({ audio }) {
   let done = 0;
   let on = M.gain > 0;
   let sceneTrack = null;
+  let mapHolds = 0;
   let warm = 0; // notes synthesised so far (a few per tick, so the frame rate never hitches)
 
   function level() {
     if (bus) {
       const t = ctx.currentTime;
-      const mapMusic = on && !audio.muted && !sceneTrack;
-      const fade = sceneTrack ? .035 : on ? M.fadeIn / 3 : .25;
+      const mapMusic = on && !audio.muted && !sceneTrack && !mapHolds;
+      const fade = sceneTrack || mapHolds ? .035 : on ? M.fadeIn / 3 : .25;
       bus.out.gain.cancelScheduledValues(t);
       bus.out.gain.setTargetAtTime(mapMusic ? M.gain : 0, t, fade);
     }
@@ -244,7 +245,7 @@ export function createMusic({ audio }) {
     const c = audio.context;
     if (!c || c.state !== 'running') return;
     if (!bus) { ctx = c; bus = buildBus(ctx); origin = ctx.currentTime + 0.3; done = 0; level(); }
-    if (!on || sceneTrack) { done = Math.max(done, ctx.currentTime - origin); return; }
+    if (!on || sceneTrack || mapHolds) { done = Math.max(done, ctx.currentTime - origin); return; }
     const until = ctx.currentTime - origin + 1.2;
     if (until > done) { schedule(ctx, bus, origin, done, until); done = until; }
   }
@@ -293,6 +294,17 @@ export function createMusic({ audio }) {
     /** Gameplay feedback: chime('stamp' | 'scrap' | 'lantern'). Quiet, in the current chord, rate-limited. @returns true if it sounded */
     chime,
     toggle() { on = !on; level(); return on; },
+    suspendMap() {
+      mapHolds++;
+      level();
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        mapHolds--;
+        level();
+      };
+    },
     useSceneTrack(track) {
       sceneTrack?.track.pause();
       const selection = { track, paused: false };

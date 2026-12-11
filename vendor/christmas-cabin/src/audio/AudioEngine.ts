@@ -244,6 +244,7 @@ class AudioEngineImpl {
   private hostMuted = false;
   private videoPlaying = false;
   private ticker = 0;
+  private analysisContext?: AudioContext;
   private analyzer?: AnalyserNode;
   private readonly spectrum = new Uint8Array(128);
   private readonly routed = new WeakSet<HTMLAudioElement>();
@@ -326,6 +327,7 @@ class AudioEngineImpl {
     if (this.bgm === 'auto') this.playRecord(Math.floor(Math.random() * this.records.length));
     this.started = true;
     this.ticker = window.setInterval(() => this.tick(), TICK_MS);
+    if (import.meta.env.MODE === 'papertrails') this.startAnalyzer();
   }
 
   /* —————————— 交互音效 —————————— */
@@ -542,16 +544,16 @@ class AudioEngineImpl {
 
   private startAnalyzer(): void {
     try {
-      if (!this.analyzer) {
-        const context = new AudioContext();
+      const context = this.analysisContext ??= new AudioContext();
+      void context.resume().then(() => {
+        if (this.analyzer || this.analysisContext !== context || context.state !== 'running') return;
         const analyzer = context.createAnalyser();
         analyzer.fftSize = 256;
         analyzer.connect(context.destination);
         this.analyzer = analyzer;
         this.route(this.box.el);
         for (const voice of this.recordVoices.values()) this.route(voice.el);
-      }
-      void (this.analyzer.context as AudioContext).resume().catch(() => {});
+      }).catch(() => {});
     } catch {
       // Media playback remains available on browsers without a usable AudioContext.
     }
@@ -572,7 +574,9 @@ class AudioEngineImpl {
 
   close(): void {
     this.setPaused(true);
-    if (this.analyzer) void (this.analyzer.context as AudioContext).close().catch(() => {});
+    const context = this.analysisContext;
+    this.analysisContext = undefined;
+    if (context) void context.close().catch(() => {});
     window.clearInterval(this.ticker);
     window.clearTimeout(this.recordGapTimer);
   }

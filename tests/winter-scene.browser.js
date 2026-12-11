@@ -1,169 +1,106 @@
-import * as THREE from 'three';
-import { fixturePack, goWinterChapter } from './game.browser.js';
+import { fixturePack } from './game.browser.js';
 import { readTreasurePack } from '../src/game/treasure-pack.js';
 
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function until(condition, message) {
+  for (let i = 0; i < 100; i++) {
+    if (condition()) return;
+    await pause(50);
+  }
+  throw new Error(message);
+}
 
-export async function checkWinterStage({ game, render, update, renderer, traveller, music }, capture, mobile = false) {
+export async function checkWinterStage({ game, render, update, renderer, traveller, music, audio }, capture) {
   const winter = game.winter;
-  const canvas = document.querySelector('#atlas');
-  const dialog = document.querySelector('.winter-book');
-  const caption = () => dialog.querySelector('.winter-album-tools p').textContent;
-  const chapter = (i) => goWinterChapter(dialog, i);
-  const signs = () => [...dialog.querySelectorAll('.winter-chapter-sign:not([hidden])')];
-  const esc = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', cancelable: true }));
-  const frames = (n) => { for (let i = 0; i < n; i++) update(1 / 60); };
-  assert(winter && renderer.domElement === canvas, '冬日绘本应复用游戏画布');
-  const position = traveller.position.clone();
-  const musicOn = music.on;
-  const originalRender = renderer.render;
-  let scene, camera;
-  const calls = [];
-  renderer.render = function (current, view) {
-    calls.push(current.name);
-    if (current.name === 'winter-storybook') { scene = current; camera = view; }
-    return originalRender.call(this, current, view);
-  };
+  const dialog = document.querySelector('.winter-cabin');
+  assert(dialog, 'the winter entrance needs a cabin dialog');
+  const click = (selector) => dialog.querySelector(selector).click();
+  const before = traveller.position.clone();
+  const piano = music.on;
+  assert(!dialog.querySelector('iframe'), 'the cabin must load only after opening');
+  winter.open();
+  assert(winter.active && game.modal(), 'opening locks map input before cabin readiness');
+  const abandoned = winter.ready;
+  winter.close();
+  assert(await abandoned === false && !game.modal(), 'closing during load invalidates the cabin handshake');
+
+  const pack = await readTreasurePack(await fixturePack(2));
+  winter.setPack(pack);
+  winter.open();
   try {
-    winter.setPack(null);
-    winter.open();
-    assert(!dialog.querySelector('header button') && dialog.querySelector('.winter-exit-hint').textContent === 'Esc 退出',
-      '故事书应只显示 Esc 退出提示');
-    assert(signs().map((sign) => sign.textContent).join() === '爱的印记', '第一章只应显示向右的路标');
-    chapter(1);
-    assert(signs().map((sign) => sign.textContent).join() === '冬日相遇,冬日来信', '第二章应显示两个相邻章节路标');
-    assert(caption().includes('空着'), '无宝藏包时应能浏览空相册');
-    chapter(2);
-    assert(signs().map((sign) => sign.textContent).join() === '爱的印记', '最后一章只应显示向左的路标');
-    assert(dialog.querySelector('.winter-reading').textContent.includes('还未放进'), '无信件应显示提示');
-    winter.setPack(null, 'error');
-    assert(dialog.querySelector('.winter-reading').textContent.includes('无法读取'), '读取失败应显示提示');
-    assert(dialog.dataset.animateLetter === 'false', '无信件或读取失败应保留首次拆信');
-    const pack = await readTreasurePack(await fixturePack(2));
-    chapter(0);
-    winter.setPack(pack);
-    // Leave the first decode in flight to exercise disposal and the next session.
-    const abandoned = winter.photosReady;
-    esc();
-    winter.setPack(null);
-    winter.open();
-    await abandoned;
-    chapter(1);
-    assert(caption().includes('空着') && dialog.dataset.chapter === '1', '旧场景的异步照片串入新场景');
-    winter.setPack(pack);
-    await winter.photosReady;
-    await winter.ready;
-    chapter(0);
-    frames(380);
-    calls.length = 0;
-    render(0);
-    assert(calls.length === 1 && calls[0] === 'winter-storybook', '绘本期间应跳过游戏地图的完整渲染');
-    assert(camera.isPerspectiveCamera && camera.aspect === innerWidth / innerHeight, '故事书相机需跟随真实视口比例');
-    const z = (name) => scene.getObjectByName(name).getWorldPosition(new THREE.Vector3()).z;
-    assert(z('paper-moon') < -10 && z('winter-village-layer') === -4 && z('storybook') === 0 && z('tree-popup') === 0
-      && ['winter-traveller', 'cat_black', 'cat_grey_stripe'].every((name) => z(name) >= 3)
-      && camera.position.z >= 12 && camera.position.z < 13, '用世界坐标建立远山、村庄、故事书、角色和相机的纵深');
-    assert(game.modal() && traveller.position.equals(position) && music.on === musicOn, '绘本期间应锁定输入并保留音乐');
-    assert(['cat_black', 'cat_grey_stripe'].every((name) => scene.getObjectByName(name).children[0].visible),
-      '两只猫应使用动物图集中的对应姿势');
-    const nearSnow = scene.getObjectByName('snow-layer-3');
-    assert(nearSnow.isPoints && nearSnow.geometry.drawRange.count === 22, '低画质应减少飘雪');
-    const goldStream = scene.getObjectByName('winter-tree-gold-stream');
-    const goldSparks = scene.getObjectByName('winter-tree-gold-sparks');
-    const starFlare = scene.getObjectByName('winter-tree-star-flare');
-    assert(goldStream?.visible && goldSparks?.visible && goldSparks.isPoints
-      && starFlare?.visible && goldStream.parent === starFlare.parent
-      && goldStream.parent === goldSparks.parent && goldSparks.geometry.drawRange.count === 96,
-      '开场展开后，金色流光和光粒应环绕圣诞树');
-    const goldClock = goldSparks.material.uniforms.clock;
-    const orbitTime = goldClock.value;
-    winter.setQuality('high');
-    frames(1);
-    assert(nearSnow.geometry.drawRange.count === 58, '高画质应提高飘雪密度');
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    assert(goldSparks.geometry.drawRange.count === 224
-      && (reduced ? goldClock.value === orbitTime : goldClock.value > orbitTime),
-      '金色光粒应随画质调整密度，并尊重减少动态效果设置');
-    winter.setQuality('med');
-    frames(1);
-    assert(nearSnow.geometry.drawRange.count === 38, '中画质粒子配置应介于两者之间');
-    render(0);
-    assert(calls.at(-1) === 'winter-resolve', '中画质应在现有 WebGL Context 内消除锯齿');
-    const signMesh = scene.getObjectByName('winter-sign-right');
-    const leftSign = scene.getObjectByName('winter-sign-left');
-    const post = scene.getObjectByName('winter-chapter-post');
-    assert(signMesh.parent === post && leftSign.parent === post
-      && post.position.z > 2.3 && post.position.z < z('winter-traveller'), '路标应在书和人物之间共用一根木柱');
-    const right = signs()[0];
-    const { x, y, width, height } = right.getBoundingClientRect();
-    assert(signMesh.visible && !leftSign.visible
-      && document.elementFromPoint(x + width / 2, y + height / 2) === right, '右路标的点击区应投影到实际牌面');
-    await capture(mobile ? 'winter-portrait.png' : 'winter-storybook.png');
-    const clickFrame = (index) => {
-      const face = scene.getObjectsByProperty('name', 'winter-picture-frame')[index].children[2];
-      const point = face.getWorldPosition(new THREE.Vector3()).project(camera);
-      dialog.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: (point.x + 1) * innerWidth / 2, clientY: (1 - point.y) * innerHeight / 2 }));
-    };
-    clickFrame(0);
-    assert(dialog.dataset.chapter === '1' && caption().includes('月光落在雪地上'), '应通过 Three.js 射线点击相框查看照片');
-    const next = dialog.querySelector('[aria-label="下一项回忆"]');
-    next.click();
-    assert(caption().includes('一起看过的风景'), '下一张应展示自己的说明');
-    frames(65);
-    render(0);
-    assert(signMesh.visible && leftSign.visible && signMesh.position.y > leftSign.position.y,
-      '两个箭头应上下叠在同一根木柱上');
-    const [backward, forward] = signs();
-    assert(forward.getBoundingClientRect().bottom <= backward.getBoundingClientRect().top, '同一根柱子上的两个触控区不能重叠');
-    dialog.focus();
-    frames(1);
-    const map = signMesh.material.map;
-    const version = map.version;
-    const alreadyHovered = forward.matches(':hover');
-    const rect = forward.getBoundingClientRect();
-    await capture(mobile ? 'winter-album-portrait.png' : 'winter-album.png',
-      { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
-    assert(forward.matches(':hover') && (alreadyHovered || map.version > version), '鼠标移到路标上时应点亮牌面');
-    forward.focus();
-    assert(document.activeElement === forward, '章节路标应支持键盘聚焦');
-    clickFrame(1);
-    frames(2);
-    render(0);
-    assert(scene.getObjectByName('winter-photo-preview').visible, '照片应通过同一 Three.js 场景放大');
-    await capture(mobile ? 'winter-photo-portrait.png' : 'winter-photo.png');
-    dialog.querySelector('[aria-label="收起照片"]').click();
-    assert(!scene.getObjectByName('winter-photo-preview').visible, '收起应回到书页上的照片');
-    next.click();
-    next.click();
-    assert(caption().includes('视频 · 雪夜的小短片'), '照片和视频应能在同一个相册内浏览');
-    render(0);
-    await capture(mobile ? 'winter-video-card-portrait.png' : 'winter-video-card.png');
-    clickFrame(1);
-    const player = dialog.querySelector('.winter-player');
-    const video = player.querySelector('video');
-    for (let i = 0; i < 100 && video.readyState < 2; i++) await new Promise((resolve) => setTimeout(resolve, 30));
-    assert(!player.hidden && video.readyState >= 2 && video.videoWidth > 0 && music.on === musicOn,
-      '视频应能在本地播放器解码，并保留地图音乐偏好');
-    const clipUrl = video.src;
-    render(0);
-    await capture(mobile ? 'winter-video-portrait.png' : 'winter-video.png');
-    player.querySelector('button').click();
-    assert(player.hidden && !video.hasAttribute('src') && video.paused && music.on === musicOn
-      && await fetch(clipUrl).then(() => false, () => true), '退出播放器应暂停视频并释放本地 URL');
-    let released = false;
-    let releasedGold = false;
-    nearSnow.geometry.addEventListener('dispose', () => { released = true; });
-    goldStream.geometry.addEventListener('dispose', () => { releasedGold = true; });
-    esc();
-    assert(!winter.active && !game.modal() && released && releasedGold, 'Esc 应关闭绘本、释放粒子几何体并恢复输入');
-    calls.length = 0;
-    update(0);
-    render(0);
-    assert(!calls.includes('winter-storybook') && calls.length > 1 && music.on === musicOn, '退出后应恢复主世界的渲染管线及音乐');
+    assert(await winter.ready === true, 'the complete cabin renders its first frame');
+    assert(dialog.getAttribute('aria-label') === '雪夜来信', 'the winter pack supplies the accessible treasure name');
+    const child = dialog.querySelector('iframe:not([hidden])').contentWindow;
+    const cabin = child.__cabin;
+    assert(cabin?.pipeline.renderer.domElement.classList.contains('ready'), 'the original cabin renderer owns the room');
+    assert(cabin.audio.recordCount === 12, 'all twelve cabin records are available');
+    assert(cabin.interaction.items.some(({ id }) => id === 'winter-memories'), 'a physical album opens the legacy winter pack');
+    const expected = ['tree', 'fire', 'window', 'table', 'book-closed'];
+    const interactions = cabin.interaction.items.map(({ id }) => id);
+    assert(expected.every((id) => interactions.some((actual) => actual === id || actual.startsWith(id + '-'))),
+      'the cabin retains tree, fireplace, window, table and pop-up book interactions: ' + interactions.join(', '));
+    let renders = 0;
+    const mapRender = renderer.render;
+    renderer.render = (...args) => { renders++; return mapRender.apply(renderer, args); };
+    try { update(1 / 30); render(0); } finally { renderer.render = mapRender; }
+    assert(renders === 0 && traveller.position.equals(before) && music.on === piano, 'cabin pauses map frames without changing the piano preference');
+    if (audio.muted) assert(cabin.audio.audibleCount === 0, 'map mute applies to the cabin');
+    else {
+      await until(() => cabin.audio.debug.record?.playing, 'the actual cabin record must play when enabled');
+      await until(() => cabin.audio.musicBass > 0, 'autoplay-fed cabin music reaches the tree-light analyzer');
+    }
+    assert(cabin.calendar.holidayMode(new Date(2026, 11, 24, 17, 59)) !== 'christmas'
+      && cabin.calendar.holidayMode(new Date(2026, 11, 24, 18)) === 'christmas'
+      && cabin.calendar.fireworksLevel(new Date(2026, 11, 31, 23, 59)) > 0, 'holiday events retain the original timing');
+    await capture('winter-cabin.png');
+
+    const memories = dialog.querySelector('[data-memory-panel]');
+    {
+      const prop = cabin.interaction.items.find(({ id }) => id === 'winter-memories').hitboxes[0];
+      const point = prop.getWorldPosition(cabin.camera.position.clone()).project(cabin.camera);
+      await capture(undefined, {
+        x: (point.x + 1) / 2 * child.innerWidth, y: (1 - point.y) / 2 * child.innerHeight, click: true,
+      });
+      await until(() => !memories.hidden, 'clicking the physical bookshelf album must open winter memories');
+    }
+    assert(memories.querySelector('img') && !memories.hidden, 'the original collection opens above the room');
+    assert(memories.querySelector('[data-caption]').textContent.includes('月光落在雪地上'),
+      'both single-photo and multi-photo ZIPs remain readable');
+    {
+      click('[data-next]');
+      click('[data-next]');
+      click('[data-next]');
+      click('[data-play-video]');
+      const video = memories.querySelector('video');
+      assert(video?.src.startsWith('blob:') && video.muted === audio.muted, 'video loads locally and inherits mute');
+      await video.play();
+      if (!audio.muted) await until(() => !cabin.audio.debug.record?.playing, 'video must pause the cabin record');
+      winter.escape();
+      assert(video.paused && !video.hasAttribute('src') && !memories.hidden && winter.active && memories.querySelector('[data-play-video]'),
+        'the first Escape releases the video and returns to the same album entry');
+      if (!audio.muted) await until(() => cabin.audio.debug.record?.playing, 'closing video must resume the cabin record');
+    }
+    click('[data-letter-tab]');
+    assert(memories.querySelector('.winter-letter').textContent.includes('今晚雪落在窗沿'), 'the original letter is readable');
+    winter.escape();
+    click('[data-settings]');
+    await until(() => dialog.querySelector('[name="daymode"]'), 'original cabin settings did not load');
+    const snowfall = dialog.querySelector('[name="snow"]');
+    snowfall.click();
+    await until(() => cabin.settings.get('snow') === snowfall.checked, 'snow setting did not reach the original cabin');
+    snowfall.click();
+    winter.escape();
+    click('[data-objects]');
+    await until(() => child.document.querySelector('.cabin-object-menu[open]'), 'the keyboard-accessible list should open');
+    const treeMode = cabin.settings.get('treeMode');
+    child.document.querySelector('[data-object="tree"]').click();
+    await until(() => cabin.settings.get('treeMode') !== treeMode, 'activating a cabin prop must use the original interaction');
+    child.dispatchEvent(new child.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await until(() => !winter.active && !dialog.querySelector('iframe'), 'child Escape did not restore the map and release its frame');
+    assert(!game.modal() && music.on === piano && document.activeElement === renderer.domElement, 'return restores the map focus and piano preference');
   } finally {
     winter.close();
     winter.setPack(null);
-    winter.setQuality('low');
-    renderer.render = originalRender;
   }
 }

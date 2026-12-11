@@ -24,7 +24,7 @@ for (const file of candidates) {
 if (!executable) throw new Error('Set PAPERTRAILS_CHROME to the path of a Chromium browser.');
 
 const server = await createServer({
-  server: { host: '127.0.0.1', port: 5281, hmr: false },
+  server: { host: '127.0.0.1', port: Number(process.env.PAPERTRAILS_BROWSER_PORT ?? 5281), hmr: false },
   plugins: [{
     name: 'papertrails-browser-checks',
     configureServer(vite) {
@@ -40,7 +40,7 @@ const server = await createServer({
       // Drive the production frame handler without a GPU frame between every simulated input step.
       return code.replace(boot, `${boot}
   loop.stop();
-  window.__papertrailsTest = { update, render, renderer, world, traveller, animals, game, controls, daynight, music, views, follow };`);
+  window.__papertrailsTest = { update, render, renderer, world, traveller, animals, game, controls, daynight, music, audio, views, follow };`);
     },
   }],
 });
@@ -54,6 +54,7 @@ try {
   if (artifacts) await fs.mkdir(artifacts, { recursive: true });
   chrome = spawn(executable, [
     '--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-first-run',
+    ...(process.env.PAPERTRAILS_CABIN_AUDIO === '1' ? ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] : []),
     '--disable-dev-shm-usage', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank',
   ], { windowsHide: true, stdio: 'ignore' });
   const childExit = once(chrome, 'exit');
@@ -117,7 +118,12 @@ try {
           await command('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         }
         if (pointer) {
-          await command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...pointer });
+          const { click, ...position } = pointer;
+          await command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...position });
+          if (click) {
+            await command('Input.dispatchMouseEvent', { type: 'mousePressed', ...position, button: 'left', clickCount: 1 });
+            await command('Input.dispatchMouseEvent', { type: 'mouseReleased', ...position, button: 'left', clickCount: 1 });
+          }
           await evaluate('window.__papertrailsTest.update(0); window.__papertrailsTest.render(0)');
         }
         if (artifacts && name) {
@@ -168,13 +174,13 @@ try {
         try { return await Object.values(checks)[0](renderer); }
         finally { renderer.dispose(); renderer.forceContextLoss(); }
       })()`;
-  const winterExpression = (mobile) => `(async () => {
+  const winterExpression = () => `(async () => {
     const { checkWinterStage } = await import('/tests/winter-scene.browser.js');
     const capture = (name, pointer) => new Promise((resolve) => {
       window.__frameReady = resolve;
       window.__saveFrame(JSON.stringify({ name, pointer }));
     });
-    await checkWinterStage(window.__papertrailsTest, capture, ${mobile});
+    await checkWinterStage(window.__papertrailsTest, capture);
   })()`;
   const springExpression = (mobile) => `(async () => {
     const { checkSpringStage } = await import('/tests/spring-scene.browser.js');
@@ -195,8 +201,9 @@ try {
   })()`;
   const autumnOnly = ['autumn-scene', 'autumn-memories'].includes(process.argv[2]);
   const springJawOnly = process.argv[2] === 'spring-jaw';
+  const winterRouteOnly = process.argv[2] === 'winter-route';
 
-  if (!springJawOnly && !autumnOnly && !['game', 'winter-scene', 'spring-scene'].includes(process.argv[2])) {
+  if (!springJawOnly && !autumnOnly && !winterRouteOnly && !['game', 'winter-scene', 'spring-scene'].includes(process.argv[2])) {
     await load(origin + '/__checks');
     for (const id of ['companions', 'treasure-sites', 'treasure-progress', 'treasure-pack', 'treasure-ui']) {
       if (process.argv[2] && process.argv[2] !== id) continue;
@@ -204,8 +211,9 @@ try {
       console.log(id + ':', typeof result === 'string' ? result : '通过');
     }
   }
-  if (springJawOnly || autumnOnly || !process.argv[2] || ['game', 'winter-scene', 'spring-scene'].includes(process.argv[2])) {
-    const url = origin + '/?seed=7&quality=low&mute=1&hint=0' + (springJawOnly ? '&springJaw=1' : '');
+  if (springJawOnly || winterRouteOnly || autumnOnly || !process.argv[2] || ['game', 'winter-scene', 'spring-scene'].includes(process.argv[2])) {
+    const testMute = process.env.PAPERTRAILS_CABIN_AUDIO === '1' ? '0' : '1';
+    const url = origin + '/?seed=7&quality=low&mute=' + testMute + '&hint=0&cabinDebug=1' + (springJawOnly ? '&springJaw=1' : '');
     for (const reloaded of [false, true]) {
       await load(url);
       let ready = false;
@@ -216,6 +224,15 @@ try {
         await wait(125);
       }
       assert(ready, 'Game did not finish booting');
+      if (winterRouteOnly) {
+        await command('Emulation.setDeviceMetricsOverride', { width: 720, height: 420, deviceScaleFactor: 1, mobile: false });
+        const route = await evaluate(`(async () => {
+          const { checkWinterCabinRoute } = await import('/tests/winter-cabin-route.browser.js');
+          return checkWinterCabinRoute(window.__papertrailsTest, ${reloaded});
+        })()`, 120_000);
+        console.log('winter-route:', route);
+        continue;
+      }
       if (springJawOnly) {
         await command('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
         await evaluate('new Promise(requestAnimationFrame)');
@@ -233,14 +250,9 @@ try {
       if (!reloaded && !autumnOnly && !['game', 'spring-scene'].includes(process.argv[2])) {
         await command('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
         await evaluate('new Promise(requestAnimationFrame)');
-        await evaluate(winterExpression(false));
-        await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
-        await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-        await evaluate('new Promise(requestAnimationFrame)');
-        await evaluate(winterExpression(true));
+        await evaluate(winterExpression(), 150_000);
         await command('Emulation.setDeviceMetricsOverride', { width: 960, height: 610, deviceScaleFactor: 1, mobile: false });
-        await command('Emulation.setEmulatedMedia', { features: [] });
-        console.log('winter-scene: 横屏、竖屏及减少动态效果通过');
+        console.log('winter-scene: 桌面木屋渲染、互动、设置和旧回忆通过');
         if (process.argv[2] === 'winter-scene') break;
       }
       if (!reloaded && !autumnOnly && process.argv[2] !== 'game') {

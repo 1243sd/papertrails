@@ -59,6 +59,7 @@ import { addMemoryAlbum } from '../scene/props/MemoryAlbum';
 
 /** 特写 / 兑换券闲置多久自动回到全景 */
 const IDLE_HOME_MS = 90_000;
+const lampKey = import.meta.env.MODE === 'papertrails' ? 'papertrails.cabin.leftLamp' : 'cabin.leftLamp';
 
 export class App {
   private readonly scheduler = new FrameScheduler();
@@ -100,7 +101,7 @@ export class App {
     animator.bind(this.scheduler);
     // 左侧落地灯的开关记在本机：要在落地灯建好之前读出来（启动时直接是保存的状态，不放开灯动画）
     try {
-      settings.set('leftLamp', localStorage.getItem('cabin.leftLamp') === '1');
+      settings.set('leftLamp', localStorage.getItem(lampKey) === '1');
     } catch {
       /* 隐私模式等读不到：用默认的“关” */
     }
@@ -228,7 +229,7 @@ export class App {
     // 左侧落地灯的开关记在本机（下次打开壁纸还是这样）；读写失败（隐私模式等）就用默认的“关”
     settings.watch('leftLamp', (v) => {
       try {
-        localStorage.setItem('cabin.leftLamp', v ? '1' : '0');
+        localStorage.setItem(lampKey, v ? '1' : '0');
       } catch {
         /* 忽略 */
       }

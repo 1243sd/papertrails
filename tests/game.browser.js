@@ -94,24 +94,13 @@ export async function fixturePack(version = 1) {
   return new File([zipSync({ 'manifest.json': strToU8(JSON.stringify(manifest)), ...files }, { level: 0 })], 'browser-test.zip', { type: 'application/zip' });
 }
 
-export function goWinterChapter(dialog, index) {
-  while (Number(dialog.dataset.chapter) !== index) {
-    const current = Number(dialog.dataset.chapter);
-    const step = current + Math.sign(index - current);
-    const sign = dialog.querySelector(`[data-chapter-target="${step}"]:not([hidden])`);
-    assert(sign, '找不到下一块路标');
-    sign.click();
-    assert(Number(dialog.dataset.chapter) === step, '路标应切换到相邻章节');
-  }
-}
-
 export async function checkGame(app, capture, reloaded = false) {
   const { update, render, world, traveller, animals, game, controls, daynight, music, views, follow } = app;
   const { progress, treasures, atlasmap } = game;
   const canvas = document.getElementById('atlas');
   const dialog = document.querySelector('#treasure-ui dialog');
-  const winter = document.querySelector('.winter-book');
-  const chapter = (index) => goWinterChapter(winter, index);
+  const winter = document.querySelector('.winter-cabin');
+  const clickWinter = (selector) => winter.querySelector(selector).click();
   const activeCats = () => animals.list().filter((cat) => cat.comp && cat.shown);
   const apparel = new Set();
   const parasols = new Set();
@@ -135,13 +124,13 @@ export async function checkGame(app, capture, reloaded = false) {
     assert(progress.treasureCount() === 4 && progress.cellCount() > 4, '真实刷新后开箱或探索进度丢失');
     visit(winterApproach(treasures.sites.find((site) => site.id === 'winter')));
     key('KeyF');
-    await until(() => winter.open && winter.querySelector('h2').textContent === '雪夜来信');
-    chapter(1);
-    await game.winter.photosReady;
-    assert(winter.querySelector('.winter-album-tools p').textContent.includes('月光落在雪地上'), '刷新后应保留多照片 ZIP');
-    chapter(2);
-    assert(winter.dataset.animateLetter === 'false' && winter.querySelector('.winter-letter'), '刷新后应直接显示已读过的冬季来信');
-    key('Escape');
+    assert(await game.winter.ready === true && winter.getAttribute('aria-label') === '雪夜来信', '刷新后要直接进入木屋');
+    clickWinter('[data-memories]');
+    assert(winter.querySelector('[data-caption]').textContent.includes('月光落在雪地上'), '刷新后应保留多照片 ZIP');
+    clickWinter('[data-letter-tab]');
+    assert(winter.querySelector('[data-letter]').dataset.animateLetter === 'false' && winter.querySelector('.winter-letter'), '刷新后应直接显示已读过的冬季来信');
+    clickWinter('[data-memory-panel] [data-close-panel]');
+    clickWinter('.cabin-navigation [data-exit]');
     return '整页刷新后保留四季开箱、探索进度、ZIP 内容和冬季重读状态';
   }
 
@@ -658,39 +647,26 @@ export async function checkGame(app, capture, reloaded = false) {
       continue;
     }
     if (site.id === 'winter') {
-      assert(winter.open && !dialog.open && game.modal() && traveller.position.distanceTo(feet) < .001, '冬季应进入独立绘本并锁定输入');
-      assert(document.querySelector('.treasure-prompt').hidden, '进入绘本后应隐藏地图开箱提示');
-      await game.winter.photosReady;
-      chapter(1);
-      assert(winter.querySelector('.winter-album-tools p').textContent === '冬日纪念照', '旧版单照片应进入相册');
-      assert(winter.dataset.animateLetter === 'false', '浏览照片时应保留首次拆信');
-      chapter(2);
-      assert(winter.dataset.animateLetter === 'true' && winter.querySelector('.winter-envelope'), '冬季首次应拆信');
-      const letter = winter.querySelector('.winter-reading');
-      const paper = letter.querySelector('.winter-letter-body');
-      const paragraph = letter.querySelectorAll('article p')[1];
-      assert(Number(paragraph.style.getPropertyValue('--line-count')) >= 2 && paragraph.style.clipPath.includes('100%'),
-        '信件应在正文逐行显现前隐藏文字');
-      assert(!letter.querySelector('h3') && getComputedStyle(winter.querySelector('h2')).visibility === 'hidden'
-        && getComputedStyle(paper).scrollbarWidth === 'none', '来信应隐藏标题和滚动条');
-      step(68);
-      assert(paragraph.style.clipPath === 'inset(0px 0px 50%)', '同一段的两行应分开显示');
-      assert(letter.querySelector('article') && !letter.querySelector('img'), '信件需使用纯文本段落');
-      const arrow = new KeyboardEvent('keydown', { code: 'ArrowDown', key: 'ArrowDown', bubbles: true, cancelable: true });
-      assert(letter.dispatchEvent(arrow), '打开长信件时应保留浏览器的键盘滚动');
-      step(240);
-      assert(paper.scrollHeight > paper.clientHeight && paper.scrollTop > 0, '长信应跟随显现进度自动向上滑动');
-      render(0);
-      await pause(1300);
+      assert(winter.open && !dialog.open && game.modal() && traveller.position.distanceTo(feet) < .001, '冬季应进入木屋并锁定输入');
+      assert(document.querySelector('.treasure-prompt').hidden, '进屋后应隐藏地图开箱提示');
+      assert(await game.winter.ready, '首次开箱后木屋应完成首帧');
+      clickWinter('[data-memories]');
+      assert(winter.querySelector('[data-caption]').textContent === '冬日纪念照', '旧版单照片应进入相册');
+      clickWinter('[data-letter-tab]');
+      assert(winter.querySelector('[data-letter]').dataset.animateLetter === 'true' && winter.querySelector('.winter-envelope'), '冬季首次应拆信');
+      const paper = winter.querySelector('[data-letter]');
+      assert(paper.scrollHeight > paper.clientHeight && !paper.querySelector('img'), '长信应保留纯文本和独立滚动区');
       await capture('winter-letter.png');
-      letter.querySelector('button:last-child').click();
-      assert(letter.hidden && winter.dataset.chapter === '1', '合上信纸应回到相册');
-      key('Escape');
-      assert(!winter.open && document.activeElement === canvas, 'Esc 应关闭绘本，并将焦点还给原画布');
+      clickWinter('[data-memory-panel] [data-close-panel]');
+      clickWinter('.cabin-navigation [data-exit]');
+      assert(!winter.open && document.activeElement === canvas, '返回地图应将焦点交给原画布');
       key('KeyF');
-      chapter(2);
-      assert(winter.open && winter.dataset.animateLetter === 'false', '重读应直接展示信件');
-      key('Escape');
+      assert(await game.winter.ready, '重开冬季宝箱应直接进入木屋');
+      clickWinter('[data-memories]');
+      clickWinter('[data-letter-tab]');
+      assert(winter.querySelector('[data-letter]').dataset.animateLetter === 'false', '重读应直接展示信件');
+      clickWinter('[data-memory-panel] [data-close-panel]');
+      clickWinter('.cabin-navigation [data-exit]');
       continue;
     }
   }

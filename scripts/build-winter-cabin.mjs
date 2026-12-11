@@ -1,6 +1,6 @@
-import { copyFileSync, mkdtempSync, renameSync, rmSync, existsSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -18,21 +18,40 @@ function run(script, args) {
   if (result.status !== 0) throw new Error('Cabin build failed.');
 }
 
+function filesIn(directory) {
+  return readdirSync(directory, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(directory, join(entry.parentPath, entry.name)));
+}
+
+function publish(build) {
+  if (!existsSync(output)) {
+    renameSync(build, output);
+    return;
+  }
+
+  // Windows can lock the watched directory. Replace changed files in place and publish the entry last.
+  const files = new Set(filesIn(build));
+  for (const file of [...files].filter((name) => name !== 'index.html').concat('index.html')) {
+    const source = join(build, file);
+    const target = join(output, file);
+    if (existsSync(target) && readFileSync(source).equals(readFileSync(target))) continue;
+    mkdirSync(dirname(target), { recursive: true });
+    renameSync(source, target);
+  }
+  for (const file of filesIn(output)) {
+    if (!files.has(file)) rmSync(join(output, file));
+  }
+}
+
 run(tsc, ['--noEmit']);
 const staging = mkdtempSync(join(root, '.winter-cabin-'));
 const build = join(staging, 'build');
-const previous = join(staging, 'previous');
 try {
   run(vite, ['build', '--mode', 'papertrails', '--outDir', build]);
   copyFileSync(join(cabin, 'LICENSE'), join(build, 'LICENSE'));
   copyFileSync(join(cabin, 'README.md'), join(build, 'CREDITS.md'));
-  if (existsSync(output)) renameSync(output, previous);
-  try {
-    renameSync(build, output);
-  } catch (error) {
-    if (existsSync(previous)) renameSync(previous, output);
-    throw error;
-  }
+  publish(build);
 } finally {
   rmSync(staging, { recursive: true, force: true });
 }
