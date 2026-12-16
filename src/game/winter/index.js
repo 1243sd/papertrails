@@ -349,6 +349,9 @@ export function createWinter({ renderer, controls, quality, progress, music, aud
     get ready() { return ready; },
     get photosReady() { return photosReady; },
     preload, open, close, escape,
+    mediaControls: settings.mediaControls,
+    exportMedia: settings.exportMedia,
+    useMedia: settings.useMedia,
     setPack(pack, status = pack ? 'ready' : 'empty') {
       packTitle = pack?.manifest?.treasures?.winter?.title;
       relatedTitle();

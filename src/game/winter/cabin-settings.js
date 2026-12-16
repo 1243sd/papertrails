@@ -44,7 +44,7 @@ export function createCabinSettings(panel, { url, quality, onChange }) {
     return result;
   }
 
-  function inputFor(name, option, labels, message) {
+  function inputFor(name, option, labels, message, fromImport = false) {
     const value = values[name] ?? (name === 'quality' ? quality() : option.value);
     if (option.type === 'directory') {
       const group = document.createElement('div');
@@ -61,7 +61,7 @@ export function createCabinSettings(panel, { url, quality, onChange }) {
           if (!input.files?.length) return;
           const files = Array.from(input.files).filter((file) => supportedImage.test(file.name))
             .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true })).slice(0, 8);
-          if (files.length) void savePhotos(files, message);
+          if (files.length) void savePhotos(files, message, fromImport);
           else message.textContent = '选中的文件夹没有可用的照片。';
           input.value = '';
         });
@@ -101,11 +101,12 @@ export function createCabinSettings(panel, { url, quality, onChange }) {
     return input;
   }
 
-  async function savePhotos(files, message) {
+  async function savePhotos(files, message, enableCustom = false) {
     try {
       await storage.replace(files);
       if (disposed) return;
       photos = files;
+      if (enableCustom && files.length) set('custom', true);
       onChange(false);
       message.textContent = files.length ? '已载入 ' + files.length + ' 张照片。' : '已恢复原版照片。';
     } catch {
@@ -113,10 +114,10 @@ export function createCabinSettings(panel, { url, quality, onChange }) {
     }
   }
 
-  function personalPicker(message) {
+  function personalPicker(message, fromImport = false) {
     const row = document.createElement('div');
     row.dataset.custom = '';
-    row.hidden = !values.custom;
+    row.hidden = !fromImport && !values.custom;
     const label = document.createElement('span');
     label.textContent = '私人内容';
     const actions = document.createElement('div');
@@ -134,6 +135,8 @@ export function createCabinSettings(panel, { url, quality, onChange }) {
       await personalStorage.replace(content);
       if (disposed) return;
       personal = content;
+      if (fromImport && content) set('custom', true);
+      message.textContent = content ? '已保存小屋私人内容。' : '已恢复小屋原版内容。';
       onChange(true);
     }
     input.addEventListener('change', async () => {
@@ -149,6 +152,48 @@ export function createCabinSettings(panel, { url, quality, onChange }) {
     actions.append(picker, clear);
     row.append(label, actions);
     return row;
+  }
+
+  function mediaControls() {
+    const element = document.createElement('section');
+    element.className = 'treasure-import-destination';
+    const title = document.createElement('h3');
+    title.textContent = '小屋里的相框、绘本和唱片';
+    const message = document.createElement('p');
+    message.setAttribute('role', 'status');
+    const description = document.createElement('p');
+    description.textContent = '相框最多使用 8 张照片。绘本、唱片和其他私人内容可选择含 personal.json 的文件夹。';
+    const options = document.createElement('fieldset');
+    options.disabled = true;
+    options.append(inputFor('photodir', { type: 'directory' }, {}, message, true), personalPicker(message, true));
+    element.append(title, description, options, message);
+    load().then(() => {
+      if (disposed) return;
+      options.disabled = false;
+      message.textContent = '相框照片 ' + photos.length + ' 张。' + (personal ? '已配置私人内容。' : '小屋使用原版内容。');
+    });
+    return element;
+  }
+
+  async function exportMedia() {
+    await load();
+    return { photos, personal };
+  }
+
+  async function useMedia(snapshot, persist) {
+    await load();
+    if (persist) {
+      await storage.replace(snapshot.photos);
+      await personalStorage.replace(snapshot.personal);
+    }
+    if (disposed) return;
+    photos = snapshot.photos;
+    personal = snapshot.personal;
+    if (photos.length || personal) {
+      if (persist) set('custom', true);
+      else values.custom = true;
+    }
+    onChange(true);
   }
 
   async function show() {
@@ -207,7 +252,7 @@ export function createCabinSettings(panel, { url, quality, onChange }) {
     get personal() { return personal; },
     get accent() { return typeof values.schemecolor === 'string' && /^#[\da-f]{6}$/i.test(values.schemecolor) ? values.schemecolor : '#b37a40'; },
     get selectedPhotos() { return photos; },
-    set, properties, load, show,
+    set, properties, load, show, mediaControls, exportMedia, useMedia,
     hide() { editing = false; },
     dispose() { disposed = true; storage.dispose(); personalStorage.dispose(); },
   };

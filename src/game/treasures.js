@@ -4,6 +4,7 @@ import { biomeInfo, findBiome } from '../core/biomes.js';
 import { bus } from '../core/events.js';
 import { createTreasureChest } from './treasure-chest.js';
 import { createTreasureUI } from './treasure-ui.js';
+import { loadProjectTreasureContent } from './treasure-content.js';
 import { createChristmasTree } from './christmas-tree.js';
 
 const settings = CONFIG.game.treasures;
@@ -102,6 +103,10 @@ export function createTreasures({ world, materials, traveller, progress, seed, c
   const off = [bus.on('tile:rise', onRise), bus.on('tile:flat', onHide), bus.on('tile:despawn', onHide)];
   const root = treasureUI && globalThis.document?.getElementById('treasure-ui');
   const ui = root ? createTreasureUI(root, () => controls?.clearInput(), {
+    getCabinMedia: () => game?.winter?.mediaControls(),
+    exportCabinMedia: () => game?.winter?.exportMedia(),
+    useCabinMedia: (snapshot, persist) => game?.winter?.useMedia(snapshot, persist),
+    loadProjectContent: loadProjectTreasureContent,
     onPack: (pack, status) => {
       game?.spring?.setPack(pack, status);
       game?.autumn?.setPack(pack, status);

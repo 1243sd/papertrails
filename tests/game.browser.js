@@ -224,11 +224,17 @@ export async function checkGame(app, capture, reloaded = false) {
   input.files = files.files;
   input.dispatchEvent(new Event('change', { bubbles: true }));
   await until(() => dialog.textContent.includes('已导入：浏览器验收样包'));
+  assert(dialog.querySelectorAll('.treasure-import-state[data-filled="true"]').length === 4,
+    '导入 ZIP 后四季卡片应同时更新');
+  dialog.querySelector('#treasure-tab-spring').click();
+  await capture('treasure-import-guide.png');
   const invalid = new DataTransfer();
   invalid.items.add(new File(['invalid ZIP'], 'invalid.zip'));
   input.files = invalid.files;
   input.dispatchEvent(new Event('change', { bubbles: true }));
   await until(() => dialog.textContent.includes('请选择有效的 ZIP'));
+  assert(dialog.querySelectorAll('.treasure-import-state[data-filled="true"]').length === 4,
+    '导入失败时应继续展示已保存的内容');
   key('Escape'); assert(!dialog.open, 'ESC 无法退出导入界面');
 
   for (const site of treasures.sites) {

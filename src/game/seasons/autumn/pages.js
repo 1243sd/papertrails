@@ -148,7 +148,7 @@ export function createChat(spec, pack, close, reduced) {
       original.width = 129;
       original.height = 107;
       content.append(original);
-      const path = pack?.manifest.treasures.autumn.memories?.firstChat?.sticker;
+      const path = pack?.manifest.treasures.autumn?.memories?.firstChat?.sticker;
       const blob = pack?.images[path];
       if (blob) {
         const image = node('img', 'autumn-sticker');
@@ -305,6 +305,10 @@ function photoAlbum(photos, images, { label, emptyLabel }) {
 export function createLegacy(pack, close) {
   const item = pack.manifest.treasures.autumn;
   const { element, body } = page(item.title, undefined, close);
+  if (!item.image) {
+    body.append(node('p', '', item.message));
+    return { element, dispose() {} };
+  }
   const album = photoAlbum([{ image: item.image }], pack.images, { label: item.title, emptyLabel: '照片暂时无法打开' });
   album.element.classList.add('autumn-keepsake-album');
   body.append(album.element, node('p', '', item.message));
@@ -313,7 +317,7 @@ export function createLegacy(pack, close) {
 
 export function filmControls(spec, director, pack, close) {
   const element = node('section', 'autumn-film-overlay');
-  const photos = pack?.manifest.treasures.autumn.memories?.[spec.id]?.photos ?? [];
+  const photos = pack?.manifest.treasures.autumn?.memories?.[spec.id]?.photos ?? [];
   const ending = spec.ending ?? spec.title;
   const album = photoAlbum(photos, pack?.images, { label: ending, emptyLabel: '留给真实照片的位置' });
   const frame = album.element;

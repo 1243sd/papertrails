@@ -36,7 +36,124 @@
   background: transparent;
   cursor: auto;
 }
-.treasure-dialog[data-season="import"] { width: min(32rem, calc(100vw - 3rem)); }
+.treasure-dialog[data-season="import"] { width: min(49rem, calc(100vw - 1.5rem)); }
+.treasure-dialog[data-season="import"] .treasure-paper { padding: clamp(1rem, 4vw, 2.2rem); }
+.treasure-import-tools, .treasure-import-guide {
+  font: .88rem/1.55 "Microsoft YaHei", system-ui, sans-serif;
+}
+.treasure-import-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.treasure-import-tools p { margin: 0; overflow-wrap: anywhere; }
+.treasure-import-tools > p:last-child { flex-basis: 100%; }
+.treasure-import-status[data-error="true"] { color: #8c352e; }
+.treasure-import-guide { display: grid; gap: .55rem; }
+.treasure-import-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .25rem;
+  padding: .3rem 0;
+  background: var(--paper);
+}
+.treasure-import-tab {
+  padding: .6rem .22rem;
+  border: 1px solid #d4bf9f;
+  border-radius: .35rem;
+  background: #f7eddd;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.treasure-import-tab[aria-selected="true"] { background: #6a4533; color: #fffaf1; border-color: #6a4533; }
+.treasure-import-tab:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.treasure-import-card {
+  --chest-color: #cc7992;
+  border: 1px solid #d4bf9f;
+  border-inline-start: 4px solid var(--chest-color);
+  border-radius: .45rem;
+  background: #fffdf6;
+}
+.treasure-import-card[data-chest="summer"] { --chest-color: #c28f3e; }
+.treasure-import-card[data-chest="autumn"] { --chest-color: #b36b47; }
+.treasure-import-card[data-chest="winter"] { --chest-color: #719aa5; }
+.treasure-import-summary { padding: .7rem .9rem; }
+.treasure-import-heading { display: inline-grid; vertical-align: middle; }
+.treasure-import-heading strong { font-size: 1rem; }
+.treasure-import-state { float: inline-end; font-size: .77rem; color: #6e5545; }
+.treasure-import-state[data-filled="true"] { color: #366141; }
+.treasure-import-trail, .treasure-import-format, .treasure-import-note { color: #6c5344; }
+.treasure-import-destinations { padding: 0 .9rem; }
+.treasure-import-destination { border-top: 1px solid #eadcc6; padding: .6rem 0; }
+.treasure-import-location { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.treasure-import-location h3 { margin: 0; font-size: .88rem; }
+.treasure-import-slot { font-size: .75rem; color: #6e5545; white-space: nowrap; }
+.treasure-import-format, .treasure-import-preview { margin: .2rem 0 0; overflow-wrap: anywhere; }
+.treasure-import-note { margin: .3rem 0 .6rem; }
+.treasure-import-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: .5rem;
+  list-style: none;
+  margin: .55rem 0 0;
+  padding: 0;
+}
+.treasure-import-media li { min-width: 0; overflow-wrap: anywhere; font-size: .77rem; }
+.treasure-import-media img { display: block; width: 100%; max-height: 6rem; object-fit: contain; object-position: left; }
+.treasure-import-media video { display: block; width: 100%; max-height: 10rem; }
+.treasure-import-filename { display: block; color: #6c5344; }
+.treasure-import-location { flex-wrap: wrap; }
+.treasure-import-location h3 { flex: 1 1 auto; }
+.treasure-slot-upload {
+  position: relative;
+  display: inline-block;
+  margin: .15rem 0;
+  padding: .27rem .65rem;
+  border: 1px solid #ac8566;
+  border-radius: .3rem;
+  background: #f6e8d4;
+  cursor: pointer;
+}
+.treasure-slot-upload input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: inherit; }
+.treasure-slot-upload:focus-within { outline: 2px solid #694a39; outline-offset: 2px; }
+.treasure-slot-upload:has(input:disabled) { opacity: .5; cursor: wait; }
+.treasure-slot-status { color: #366141; margin: .2rem 0; }
+.treasure-slot-status:empty { display: none; }
+.treasure-slot-status[data-error="true"] { color: #8c352e; }
+.treasure-slot-editor { margin: .45rem 0; }
+.treasure-slot-editor summary { width: fit-content; cursor: pointer; color: #654932; text-decoration: underline; }
+.treasure-slot-form { display: grid; gap: .55rem; margin: .45rem 0; }
+.treasure-slot-form label { display: grid; gap: .2rem; min-width: 0; }
+.treasure-slot-form input, .treasure-slot-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: .4rem;
+  color: inherit;
+  font: inherit;
+  background: #fffdf6;
+  border: 1px solid #ac8566;
+  border-radius: .25rem;
+}
+.treasure-slot-form textarea { resize: vertical; }
+.treasure-slot-button {
+  justify-self: start;
+  margin: .15rem .25rem .15rem 0;
+  padding: .27rem .6rem;
+  color: inherit;
+  font: inherit;
+  background: #f6e8d4;
+  border: 1px solid #ac8566;
+  border-radius: .3rem;
+  cursor: pointer;
+}
+.treasure-import-destination fieldset { margin: .4rem 0; padding: .45rem; border: 1px solid #d4bf9f; }
+.treasure-import-destination .cabin-photo-picker { margin: .3rem .4rem .3rem 0; display: inline-grid; }
 .treasure-scroll {
   max-height: calc(100dvh - 4rem);
   overflow: auto;

@@ -81,7 +81,8 @@ export function createAutumn({ renderer, controls }) {
     }
     stage = prepared ?? createAutumnStage({ reducedMotion: reduced.matches });
     prepared = undefined;
-    props = addLetterProps(stage.scene, !!pack?.manifest.treasures.autumn.image);
+    const keepsake = pack?.manifest.treasures.autumn;
+    props = addLetterProps(stage.scene, !!(keepsake?.image || keepsake?.message));
     controller = createAutumnController(stage, dialog);
     time = reduced.matches ? typeTime : 0;
     sweep.reset();
@@ -210,7 +211,7 @@ export function createAutumn({ renderer, controls }) {
       camera.quaternion.copy(orientationFrom).slerp(backgroundEye.quaternion, blend);
       camera.updateMatrixWorld();
       if (time >= 2.02 && !activePage) {
-        showPage(createLetter(pack?.manifest.treasures.autumn.memories?.letter, returnToAvenue, reduced.matches));
+        showPage(createLetter(pack?.manifest.treasures.autumn?.memories?.letter, returnToAvenue, reduced.matches));
       }
     }
     if (state === 'EXPLORE' || state === 'REVEAL' || state === 'CHAT') stage.update(dt);

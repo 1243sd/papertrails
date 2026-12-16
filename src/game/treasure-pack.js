@@ -137,9 +137,9 @@ function text(v, name, max) {
   return v;
 }
 
-function parseAutumnMemories(value, image) {
+function parseAutumnMemories(value, image, partial) {
   const name = 'autumn.memories';
-  const optionalText = (v, field, max) => v === undefined ? undefined : text(v, name + '.' + field, max);
+  const optionalText = (v, field, max) => v === undefined || (partial && v === '') ? undefined : text(v, name + '.' + field, max);
   if (!object(value)) throw new Error(name + ' 必须是对象。');
   const memories = {};
   if (value.firstChat !== undefined) {
@@ -178,13 +178,19 @@ function parseManifest(bytes) {
   let data;
   try { data = JSON.parse(utf8.decode(bytes)); }
   catch { throw new Error('manifest.json 必须是有效的 UTF-8 JSON。'); }
+  return validateTreasureManifest(data);
+}
+
+export function validateTreasureManifest(data, partial = false) {
   if (!object(data) || data.format !== 'papertrails-treasure-pack') throw new Error('manifest.json 的 format 不正确。');
   if (![1, 2, 3].includes(data.version)) throw new Error('宝藏包版本不受支持，目前支持版本 1、2 和 3。');
-  if (!object(data.treasures) || Object.keys(data.treasures).length !== seasons.length) throw new Error('宝藏包必须包含春、夏、秋、冬四季。');
+  if (!object(data.treasures) || Object.keys(data.treasures).some(id => !seasons.includes(id)) ||
+      (!partial && Object.keys(data.treasures).length !== seasons.length)) throw new Error('宝藏包季节配置不正确。');
   const title = text(data.title, '宝藏包标题', 140);
   const treasures = {};
   for (const id of seasons) {
     const item = data.treasures[id];
+    if (partial && item === undefined) continue;
     if (!object(item)) throw new Error('缺少或无法识别季节：' + id);
     const heading = text(item.title, id + '.title', 140);
     const image = (path) => {
@@ -192,9 +198,11 @@ function parseManifest(bytes) {
       return path;
     };
     if (id !== 'winter') {
-      treasures[id] = { title: heading, image: image(item.image), message: text(item.message, id + '.message', 2000) };
+      treasures[id] = { title: heading };
+      if (!partial || item.image !== undefined) treasures[id].image = image(item.image);
+      if (!partial || item.message) treasures[id].message = text(item.message, id + '.message', 2000);
       if (id === 'autumn' && data.version === 3 && item.memories !== undefined) {
-        treasures[id].memories = parseAutumnMemories(item.memories, image);
+        treasures[id].memories = parseAutumnMemories(item.memories, image, partial);
       }
     } else {
       const artwork = {};
@@ -206,16 +214,16 @@ function parseManifest(bytes) {
           throw new Error('冬季最多支持 6 张照片。');
         }
         if (!Array.isArray(videos) || videos.length > PACK_LIMITS.maxWinterVideos) throw new Error('冬季最多支持 3 段视频。');
-        if (!photos.length && !videos.length) throw new Error('冬季至少需要一张照片或一段视频。');
+        if (!partial && !photos.length && !videos.length) throw new Error('冬季至少需要一张照片或一段视频。');
         artwork.photos = photos.map((photo, i) => {
           if (!object(photo)) throw new Error('冬季第 ' + (i + 1) + ' 张照片的格式不正确。');
-          return { image: image(photo.image), caption: text(photo.caption, '冬季照片说明', 320) };
+          return { image: image(photo.image), caption: partial && !photo.caption ? '' : text(photo.caption, '冬季照片说明', 320) };
         });
         if (videos.length) artwork.videos = videos.map((video) => {
           if (!object(video) || typeof video.video !== 'string' || !videoType(video.video)) {
             throw new Error('冬季视频路径必须指向 videos/ 下的 MP4 或 WebM。');
           }
-          return { video: video.video, caption: text(video.caption, '冬季视频说明', 320) };
+          return { video: video.video, caption: partial && !video.caption ? '' : text(video.caption, '冬季视频说明', 320) };
         });
       }
       const letter = item.letter;
@@ -226,9 +234,9 @@ function parseManifest(bytes) {
       treasures[id] = {
         title: heading, ...artwork,
         letter: optional ? undefined : {
-          salutation: text(letter.salutation, '冬季称呼', 140),
+          salutation: partial && !letter.salutation ? '' : text(letter.salutation, '冬季称呼', 140),
           paragraphs: letter.paragraphs.map((p, i) => text(p, '冬季第 ' + (i + 1) + ' 段', 2400)),
-          signature: text(letter.signature, '冬季落款', 140),
+          signature: partial && !letter.signature ? '' : text(letter.signature, '冬季落款', 140),
         },
       };
     }
@@ -310,6 +318,31 @@ async function readVideo(bytes, type, path) {
   return blob;
 }
 
+async function readImage(bytes, type, path) {
+  const size = imageDimensions(bytes, type);
+  if (!size) throw new Error('图片格式与扩展名不符，或图片已损坏：' + path);
+  checkDimensions(size[0], size[1], path);
+  const blob = new Blob([bytes], { type });
+  let bitmap;
+  try { bitmap = await createImageBitmap(blob); }
+  catch { throw new Error('图片无法解码：' + path); }
+  try { checkDimensions(bitmap.width, bitmap.height, path); }
+  finally { bitmap.close(); }
+  return blob;
+}
+
+export async function readTreasureMedia(file, kind) {
+  const isVideo = kind === 'video';
+  const name = file.name;
+  const type = isVideo ? videoType('videos/' + name) : imageType('images/' + name);
+  if (!type) throw new Error(isVideo ? '请选择 MP4 或 WebM 视频。' : '请选择 PNG、JPEG 或 WebP 图片。');
+  if (file.size > (isVideo ? PACK_LIMITS.maxVideoSize : PACK_LIMITS.maxImageSize)) {
+    throw new Error(isVideo ? '单段视频不能超过 18 MiB。' : '单张图片不能超过 12 MiB。');
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return isVideo ? readVideo(bytes, type, name) : readImage(bytes, type, name);
+}
+
 export async function readTreasurePack(file) {
   if (!file || file.size < 22) throw new Error('请选择有效的 ZIP 宝藏包。');
   if (file.size > PACK_LIMITS.maxZipSize) throw new Error('ZIP 压缩包不能超过 20 MiB。');
@@ -353,15 +386,7 @@ export async function readTreasurePack(file) {
       continue;
     }
     const type = imageType(path);
-    const size = imageDimensions(bytes, type);
-    if (!size) throw new Error('图片格式与扩展名不符，或图片已损坏：' + path);
-    checkDimensions(size[0], size[1], path);
-    const blob = new Blob([bytes], { type });
-    let bitmap;
-    try { bitmap = await createImageBitmap(blob); }
-    catch { throw new Error('图片无法解码：' + path); }
-    try { checkDimensions(bitmap.width, bitmap.height, path); }
-    finally { bitmap.close(); }
+    const blob = await readImage(bytes, type, path);
     if (paths.has(path)) images[path] = blob;
   }
   return { manifest, images, videos };
