@@ -78,9 +78,41 @@ export async function checkSpringJaw({ game, update, render, renderer }, capture
     assert(moving.every(Boolean) && rods.every(Boolean) && !actor.visible, 'The new assembly should load with the traveller hidden before takeoff');
     const shell = object('Bow_LowerJaw_MainShell');
     const fixed = ['Upper_Hull', 'Lower_Belly', 'Mini_House', 'Side_MechanicalPod'].map(object);
+    const lookdev = new URLSearchParams(location.search).get('springLook') === '1';
     assert(shell?.isMesh && shell.parent === pivot && fixed.every(Boolean)
       && ['FrontRim', 'UpperBand', 'LowerBand'].every((part) => object(`Bow_LowerJaw_${part}`)?.parent === pivot),
       'The shell and both bands must belong to the same jaw, with the backing and the house separate');
+    if (lookdev) {
+      assert(shell.material.map && shell.material.normalMap, 'The colored bow must load its baked color and corrosion relief');
+      const trees = new Set();
+      scene.traverse((node) => {
+        const name = node.name.replace(/_/g, ' ');
+        if (node.isInstancedMesh && name.includes('dense crown leaves') && node.count > 100) {
+          trees.add(name.split(' | ')[0].split('  dense crown leaves')[0].split(' dense crown leaves')[0]);
+        }
+      });
+      assert(trees.size === 5, 'Each colored cherry crown must use the added leaf instances');
+      for (const [prefix, count] of [['CROWN', 5], ['STERN_01', 7], ['STERN_02', 7]]) {
+        const flags = Array.from({ length: count }, (_, i) => object(`PENNANT_${prefix}_0${i + 1}`));
+        assert(flags.every(Boolean), `The colored castle should load all flags on ${prefix}`);
+        const colors = new Set();
+        for (const flag of flags) flag.traverse((node) => {
+          const color = /^Spring sample \| Signal cloth (white|red|yellow|green|blue)$/.exec(node.material?.name);
+          if (color) colors.add(color[1]);
+        });
+        assert(colors.size === 5, `${prefix} should display all five flag colors`);
+        const initial = flags.map((flag) => flag.quaternion.clone());
+        const moved = new Set();
+        for (let i = 0; i < 15; i++) {
+          frames(1);
+          flags.forEach((flag, index) => {
+            if (flag.quaternion.angleTo(initial[index]) > .001) moved.add(flag);
+          });
+        }
+        assert(moved.size === flags.length, `${prefix} flags should sway`);
+      }
+      render(0);
+    }
     const chin = shell.position.clone();
     const vertices = shell.geometry.attributes.position;
     for (let i = 0; i < vertices.count; i++) {
@@ -133,8 +165,32 @@ export async function checkSpringJaw({ game, update, render, renderer }, capture
     frames(90);
     assert(dialog.dataset.state === 'ASCENT' && +angle.value === 0 && atRest() && actor.visible,
       'The jaw should settle and the traveller should become visible in the air');
-    button('SKIP').click();
+    if (lookdev) {
+      const wings = ['WING_PORT', 'WING_STARBOARD'].map(object);
+      assert(wings.every(Boolean), 'The colored castle must keep both mechanical wings');
+      const wingStart = wings.map((wing) => wing.quaternion.clone());
+      for (let i = 0; i < 500 && dialog.dataset.state !== 'AERIAL_ORBIT'; i++) update(1 / 60);
+      assert(dialog.dataset.state === 'AERIAL_ORBIT', 'The colored castle should reach the orbit stage');
+      const moved = [false, false];
+      for (let i = 0; i < 210; i++) {
+        update(1 / 60);
+        for (const [index, wing] of wings.entries()) {
+          moved[index] ||= wing.quaternion.angleTo(wingStart[index]) > .10;
+        }
+      }
+      assert(moved.every(Boolean), 'Both colored wings should flap during flight');
+      render(0);
+      await capture('spring-lookdev-orbit.png');
+      for (let i = 0; i < 1300 && dialog.dataset.state !== 'FREE_EXPLORATION'; i++) update(1 / 60);
+    } else {
+      button('SKIP').click();
+    }
     assert(dialog.dataset.state === 'FREE_EXPLORATION' && actor.visible, 'Preview should still land safely');
+    if (lookdev) {
+      frames(20);
+      render(0);
+      await capture('spring-lookdev-garden.png');
+    }
     return video;
   } finally {
     spring.close();

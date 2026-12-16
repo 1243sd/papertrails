@@ -10,7 +10,9 @@ export function createSpring({ renderer, controls, assets, audio }) {
   if (!root || !renderer) return null;
   const query = new URLSearchParams(location.search);
   const debug = query.get('springDebug') === '1';
-  const jawPreview = query.get('springJaw') === '1';
+  const colorPreview = query.get('springLook') === '1';
+  const grayPreview = !colorPreview && query.get('springJaw') === '1';
+  const jawPreview = grayPreview || colorPreview;
   const dialog = document.createElement('dialog');
   dialog.className = 'spring-garden';
   dialog.tabIndex = -1;
@@ -189,7 +191,7 @@ export function createSpring({ renderer, controls, assets, audio }) {
 
   function preload() {
     if (stage || prepared) return (stage ?? prepared).ready;
-    const candidate = createSpringStage({ assets, debug, jawPreview });
+    const candidate = createSpringStage({ assets, debug, jawPreview, grayPreview });
     prepared = candidate;
     return candidate.ready.catch((error) => {
       if (prepared === candidate) {
@@ -202,7 +204,7 @@ export function createSpring({ renderer, controls, assets, audio }) {
 
   function open() {
     if (stage) return;
-    stage = prepared ?? createSpringStage({ assets, debug, jawPreview });
+    stage = prepared ?? createSpringStage({ assets, debug, jawPreview, grayPreview });
     prepared = undefined;
     reveal = createSpringReveal(stage);
     motion = createSpringMotion(stage, reveal, () => reducedMotion.matches, audio);
@@ -395,7 +397,7 @@ export function createSpring({ renderer, controls, assets, audio }) {
       reveal.scroll(scroll[event.code]);
     }
     if (motion?.state === 'INTERACTING' && !event.repeat && event.code === 'KeyE' &&
-      motion.interactions.current?.kind === 'bench' && motion.interactions.phase === 'use') {
+      ['bench', 'swing'].includes(motion.interactions.current?.kind) && motion.interactions.phase === 'use') {
       event.preventDefault();
       action('PROP_DONE');
     }

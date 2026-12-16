@@ -22,13 +22,13 @@ export function createSpringFlight(stage, controller) {
   const eye = v(0, 0, 0);
   const look = v(0, 0, 0);
   const home = v(0, 0, 0);
-  const introTarget = target.clone().add(v(0, .4, 1.3));
+  const introTarget = target.clone().add(v(0, -2.1, 1.3));
   const underside = v(-31, -12.2, 41);
   const undersideTarget = v(0, -4, 1);
 
   function homePose() {
     const radius = fitRadius();
-    home.set(.35, .39, 1).multiplyScalar(radius * 1.09).add(introTarget);
+    home.set(-.14, .035, 1).multiplyScalar(radius * 1.17).add(introTarget);
     return { eye: home, look: introTarget };
   }
 

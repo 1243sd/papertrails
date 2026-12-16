@@ -76,7 +76,12 @@ def export_castle(output, *, preserve_assemblies=()):
             per_material = defaultdict(list)
             tinted = obj.get('moss_vertex_bake',False)
             for poly in mesh.polygons:
-                surface = moss if tinted else mesh.materials[poly.material_index] if mesh.materials else None
+                if tinted:
+                    surface = moss
+                elif poly.material_index<len(evaluated.material_slots):
+                    surface = evaluated.material_slots[poly.material_index].material
+                else:
+                    surface = mesh.materials[poly.material_index] if mesh.materials else None
                 per_material[surface].append(poly)
             pivot = pivot_positions.get(motion)
             reverse = world.to_3x3().determinant() < 0

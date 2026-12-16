@@ -4,7 +4,9 @@ const movement = {
   KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
   KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
 };
-const { clamp, lerp } = THREE.MathUtils;
+const { clamp, lerp, smoothstep } = THREE.MathUtils;
+const walkingDistance = 12;
+const sightseeingDistance = 52;
 
 export function createSpringController(stage) {
   const { actor, camera, pose, walk, mixer } = stage;
@@ -13,25 +15,40 @@ export function createSpringController(stage) {
   const rightForward = new THREE.Vector2();
   const wanted = new THREE.Vector2();
   const eye = new THREE.Vector3();
+  const orbitEye = new THREE.Vector3();
   const focus = new THREE.Vector3();
   const look = new THREE.Vector3();
   const offset = new THREE.Vector3();
-  let path = [], first = false, yaw = 0, pitch = .29, distance = 7.5;
+  let path = [], first = false, yaw = 0, distance = 7.5, idleTime = 0;
+  let followPitch = .29, firstPitch = 0, orbitPitch = .035, wide = 0;
 
-  function cameraPose() {
+  function cameraPose(observing = false, reduced = false) {
     focus.set(actor.position.x, actor.position.y + (first ? 1.63 : 1.28), actor.position.z);
-    const cos = Math.cos(pitch);
-    offset.set(Math.sin(yaw) * cos, Math.sin(pitch), Math.cos(yaw) * cos);
+    const rest = observing ? smoothstep(idleTime, .35, 1.2) : 0;
+    const pullback = reduced ? 0 : 5 * smoothstep(distance, 3, 7.5);
+    const reach = lerp(Math.min(distance, walkingDistance), Math.min(distance + pullback, sightseeingDistance), rest);
+    const castle = stage.data?.points.CAMERA_LOOK_AT;
+    wide = !first && castle ? smoothstep(reach, 17, 34) : 0;
+    // Clear the deck on the way out, then orbit the castle freely above or below it.
+    const angle = first ? firstPitch : lerp(followPitch, orbitPitch, smoothstep(wide, .38, 1));
+    const cos = Math.cos(angle);
+    offset.set(Math.sin(yaw) * cos, Math.sin(angle), Math.cos(yaw) * cos);
     if (first) {
       eye.copy(focus);
       look.copy(focus).addScaledVector(offset, -1);
       look.y += 2 * offset.y;
     } else {
-      const wantedDistance = distance * Math.max(1, .98 / camera.aspect);
+      const wantedDistance = reach * Math.max(1, .98 / camera.aspect);
       eye.copy(focus).addScaledVector(offset, wantedDistance);
       const wall = stage.nav?.wallDistance(focus, eye);
       if (wall !== null && wall !== undefined) eye.copy(focus).addScaledVector(offset, Math.max(.12, wall - .28));
       look.copy(focus);
+      if (wide > 0) {
+        const orbitDistance = (54 + Math.max(0, reach - 34)) * Math.max(1, .98 / camera.aspect);
+        orbitEye.copy(castle).addScaledVector(offset, orbitDistance);
+        eye.lerp(orbitEye, wide);
+        look.lerp(castle, wide);
+      }
     }
     return { eye, look };
   }
@@ -40,6 +57,7 @@ export function createSpringController(stage) {
     path = [];
     keys.clear();
     velocity.set(0, 0);
+    idleTime = 0;
     walk?.stop();
   }
 
@@ -73,6 +91,7 @@ export function createSpringController(stage) {
     const smooth = 1 - Math.exp(-dt * 13);
     const speed = path.length ? 3.65 : 3.45;
     velocity.lerp(wanted.multiplyScalar(speed), smooth);
+    idleTime = hasInput || path.length || velocity.lengthSq() >= .001 ? 0 : Math.min(1.2, idleTime + dt);
     if (velocity.lengthSq() < .001 || !dt) {
       walk?.stop();
       return;
@@ -119,9 +138,11 @@ export function createSpringController(stage) {
     },
     drag(dx, dy) {
       yaw -= dx * .006;
-      pitch = first ? clamp(pitch - dy * .006, -1.02, 1.1) : clamp(pitch + dy * .006, .13, 1.20);
+      if (first) firstPitch = clamp(firstPitch - dy * .006, -1.02, 1.1);
+      else if (wide > .62) orbitPitch = clamp(orbitPitch + dy * .006, -1.25, 1.35);
+      else followPitch = clamp(followPitch + dy * .006, .05, 1.20);
     },
-    zoom(delta) { distance = clamp(distance * Math.exp(delta * .0011), 2.8, 12); },
+    zoom(delta) { distance = clamp(distance * Math.exp(delta * .0011), 2.8, sightseeingDistance); },
     go(ray) {
       const goal = stage.nav.pick(ray);
       if (!goal) return;

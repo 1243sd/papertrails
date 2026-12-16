@@ -214,7 +214,8 @@ try {
   }
   if (springJawOnly || winterRouteOnly || preloadOnly || autumnOnly || !process.argv[2] || ['game', 'winter-scene', 'spring-scene'].includes(process.argv[2])) {
     const testMute = process.env.PAPERTRAILS_CABIN_AUDIO === '1' ? '0' : '1';
-    const url = origin + '/?seed=7&quality=low&mute=' + testMute + '&hint=0&cabinDebug=1' + (springJawOnly ? '&springJaw=1' : '');
+    const springPreview = process.env.PAPERTRAILS_TEST_SPRING_LOOK === '1' ? '&springLook=1' : '&springJaw=1';
+    const url = origin + '/?seed=7&quality=low&mute=' + testMute + '&hint=0&cabinDebug=1' + (springJawOnly ? springPreview : '');
     for (const reloaded of [false, true]) {
       await load(url);
       let ready = false;

@@ -29,16 +29,14 @@ export function createSpringMotion(stage, reveal, reduced, audio) {
   function loaded() {
     interactions = createSpringInteractions(stage, controller, audio, reduced);
     flight = createSpringFlight(stage, controller);
-    if (stage.jawPreview) {
-      const { castle } = stage.data;
-      const target = castle.getObjectByName('Bite_Target');
-      const contact = castle.getObjectByName('Bite_ContactPoint');
-      jaw = createBowJaw(castle, { onImpact: interactions.playJawImpact });
-      if (!jaw || !target || !contact) throw new Error('春季船首缺少咬合装置或定位点');
-      const look = contact.getWorldPosition(new THREE.Vector3());
-      look.y += .8;
-      bowView = { look, anchor: target.getWorldPosition(new THREE.Vector3()), eye: new THREE.Vector3() };
-    }
+    const { castle } = stage.data;
+    const target = castle.getObjectByName('Bite_Target');
+    const contact = castle.getObjectByName('Bite_ContactPoint');
+    jaw = createBowJaw(castle, { onImpact: interactions.playJawImpact });
+    if (!jaw || !target || !contact) throw new Error('春季船首缺少咬合装置或定位点');
+    const look = contact.getWorldPosition(new THREE.Vector3());
+    look.y += .8;
+    bowView = { look, anchor: target.getWorldPosition(new THREE.Vector3()), eye: new THREE.Vector3() };
     enter(reduced() ? 'BOARD_PROMPT' : 'ARRIVAL');
     positionCamera(0);
   }
@@ -102,7 +100,6 @@ export function createSpringMotion(stage, reveal, reduced, audio) {
 
   function update(dt) {
     ambient += reduced() ? 0 : dt;
-    stage.skyMotion(ambient);
     stage.artMotion(ambient);
     elapsed += dt;
     if (state === 'ARRIVAL' && elapsed >= .55) enter('BOARD_PROMPT');
@@ -118,7 +115,7 @@ export function createSpringMotion(stage, reveal, reduced, audio) {
       }
       if (seconds) {
         flight.placeActor(state, elapsed / seconds);
-        if (stage.jawPreview) stage.actor.visible = state !== 'TAKEOFF';
+        stage.actor.visible = state !== 'TAKEOFF';
       }
     }
     if (state !== 'EXIT_CONFIRM') jaw?.update(dt);
@@ -138,6 +135,7 @@ export function createSpringMotion(stage, reveal, reduced, audio) {
     interactions?.update(dt, ambient);
     if (state === 'INTERACTING' && !interactions.current) enter('FREE_EXPLORATION');
     positionCamera(dt);
+    stage.skyMotion(ambient);
   }
 
   function positionCamera(dt = 0) {
@@ -145,14 +143,15 @@ export function createSpringMotion(stage, reveal, reduced, audio) {
     const phase = paused?.state ?? state;
     const seconds = duration.get(phase);
     const propsView = phase === 'INTERACTING' ? interactions?.cameraPose() : null;
-    const showingBow = bowView && ['ARRIVAL', 'BOARD_PROMPT', 'BOARD_DEFERRED', 'TAKEOFF'].includes(phase);
+    const showingBow = phase === 'TAKEOFF'
+      || (stage.jawPreview && ['ARRIVAL', 'BOARD_PROMPT', 'BOARD_DEFERRED'].includes(phase));
     if (showingBow) {
       const scale = Math.max(1, 1.05 / stage.camera.aspect);
       bowView.eye.set(6.2, 2.1, 13.4).multiplyScalar(scale).add(bowView.anchor);
     }
     const view = showingBow ? bowView : seconds ? flight.cameraPose(phase, (paused?.elapsed ?? elapsed) / seconds)
       : ['FREE_EXPLORATION', 'PHOTO_VIEW', 'MESSAGE_READING', 'INTERACTING'].includes(phase)
-        ? propsView ?? controller.cameraPose() : flight.homePose();
+        ? propsView ?? controller.cameraPose(phase === 'FREE_EXPLORATION', reduced()) : flight.homePose();
     eye.copy(view.eye);
     to.copy(view.look);
     if (photo > .001 || reading > .001) {

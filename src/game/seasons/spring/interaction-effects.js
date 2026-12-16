@@ -90,7 +90,7 @@ function flowers(stage, point) {
   };
 }
 
-function greenhouse(stage, point, glass) {
+function greenhouse(stage, point, castle) {
   const root = stage.group(stage.garden, 'spring-greenhouse-plants', point.x, point.y, point.z);
   const leaf = new THREE.SphereGeometry(1, 8, 5);
   const pot = new THREE.CylinderGeometry(.23, .16, .34, 9);
@@ -111,18 +111,23 @@ function greenhouse(stage, point, glass) {
     }
     return crown;
   });
-  const glassMaterial = glass?.material;
-  if (glassMaterial) {
-    glassMaterial.transparent = true;
-    glassMaterial.depthWrite = false;
-    glassMaterial.opacity = .72;
-    glassMaterial.roughness = .23;
-    glassMaterial.metalness = .09;
-    glass.castShadow = false;
-  }
+  const glazing = new Map();
+  castle.traverse((node) => {
+    const material = node.material;
+    if (!node.isMesh || !['Conservatory glass', 'Spring sample | Greenhouse glazing'].includes(material?.name)) return;
+    node.castShadow = false;
+    if (glazing.has(material)) return;
+    const idle = material.transparent ? material.opacity : .72;
+    glazing.set(material, { idle, open: Math.min(.27, idle * .5) });
+    material.transparent = true;
+    material.depthWrite = false;
+    material.opacity = idle;
+  });
   return {
     update(t, active) {
-      if (glassMaterial) glassMaterial.opacity = active ? .27 + .025 * Math.sin(t * 1.6) : .72;
+      for (const [material, { idle, open }] of glazing) {
+        material.opacity = active ? open + .025 * Math.sin(t * 1.6) : idle;
+      }
       pots.forEach((crown, i) => {
         crown.rotation.set(Math.sin(t * 1.7 + i) * .041, 0, Math.cos(t * 1.3 + i * .7) * .048);
       });
@@ -205,7 +210,7 @@ export function createSpringInteractionEffects(stage) {
   const { points, castle } = stage.data;
   const water = fountain(stage, points.FOUNTAIN);
   const blooms = flowers(stage, points.FLOWER_BED_01);
-  const glasshouse = greenhouse(stage, points.GREENHOUSE_ENTRY, castle.getObjectByName('Conservatory_glass'));
+  const glasshouse = greenhouse(stage, points.GREENHOUSE_ENTRY, castle);
   const scope = telescope(stage, points.TELESCOPE);
   const hearts = catHearts(stage);
   return {

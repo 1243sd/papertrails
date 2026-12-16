@@ -14,7 +14,7 @@ export async function checkScenePreload({ game, renderer, music }) {
   const count = (pattern) => loaded.filter((name) => pattern.test(name)).length;
   assert(count(/\/winter-cabin\/assets\/app\.js$/), 'the winter script loads while the cabin stays closed');
   assert(count(/\/game\/seasons\/autumn\/art\/lane\.webp$/), 'autumn artwork loads on the map');
-  const castle = /\/spring-sky-castle-stacked-tree-detail\.glb$/;
+  const castle = /\/spring-sky-castle-lookdev\.glb$/;
   assert(count(castle) === 1, 'spring loads the castle once on the map');
   assert(await game.summer.preload() && !game.summer.active, 'the existing summer stage and renderer warmup complete on the map');
 

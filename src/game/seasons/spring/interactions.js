@@ -6,6 +6,7 @@ const descriptions = {
   fountain: { label: '欣赏喷泉', done: '离开喷泉', duration: 8 },
   flowers: { label: '看看这些花', done: '返回广场', detail: '风从广场穿过时，粉色和杏色的小花会一起摆动。' },
   bench: { label: '坐下来休息', done: '起身' },
+  swing: { label: '荡秋千', done: '下秋千' },
   greenhouse: { label: '看看温室', done: '返回广场', detail: '拱形玻璃下养着喜欢暖光的幼苗和蕨类。从门前就能看见两排陶盆。' },
   telescope: { label: '眺望远方', done: '离开望远镜' },
   cat: { label: '摸摸猫猫', done: '放下手', duration: 3.6 },
@@ -36,8 +37,12 @@ export function createSpringInteractions(stage, controller, audio, reduced) {
   const eye = new THREE.Vector3(), look = new THREE.Vector3();
   let active;
 
-  for (const prop of props) {
-    const point = stage.data.points[prop.anchor];
+  const swing = stage.swing;
+  const availableProps = swing?.available ? [...props,
+    { id: 'swing', kind: 'swing', radius: 1.35, hit: [.61, 2.55, .37], stand: [0, 0, 1.12] },
+  ] : props;
+  for (const prop of availableProps) {
+    const point = prop.kind === 'swing' ? swing.floor : stage.data.points[prop.anchor];
     if (entries.has(prop.id) || !descriptions[prop.kind] || !point || prop.radius <= 0 ||
       !prop.hit.every((value) => Number.isFinite(value) && value > 0)) {
       throw new Error('春季互动配置无效 ' + prop.id);
@@ -55,6 +60,7 @@ export function createSpringInteractions(stage, controller, audio, reduced) {
   function distance(entry) {
     if (entry.cat !== undefined && !stage.cats[entry.cat].card.visible) return Infinity;
     if (Math.abs(actor.position.y - entry.point.y) > .45) return Infinity;
+    if (entry.kind === 'swing' && actor.position.x > entry.point.x + .43) return Infinity;
     return Math.hypot(actor.position.x - entry.point.x, actor.position.z - entry.point.z);
   }
 
@@ -112,6 +118,13 @@ export function createSpringInteractions(stage, controller, audio, reduced) {
   function reset() {
     sound.stop();
     if (!active) return;
+    if (active.entry.kind === 'swing' && active.phase !== 'approach') {
+      actor.position.copy(active.entry.stand);
+      actor.rotation.x = 0;
+      swing.angle(0);
+      swing.trailPhase = 0;
+      stage.shadow.visible = true;
+    }
     if (active.entry.cat !== undefined && active.facing !== undefined) stage.cats[active.entry.cat].facing = active.facing;
     active = undefined;
     controller.stop();
@@ -120,7 +133,11 @@ export function createSpringInteractions(stage, controller, audio, reduced) {
   }
 
   function stop() {
-    if (active?.entry.kind === 'bench' && active.phase === 'use' && !reduced()) {
+    if (active?.entry.kind === 'swing' && active.phase === 'use' && !reduced()) {
+      active.phase = 'stand';
+      active.time = 0;
+      active.release = active.angle ?? 0;
+    } else if (active?.entry.kind === 'bench' && active.phase === 'use' && !reduced()) {
       active.release = smooth(active.time / .56);
       active.phase = 'stand';
       active.time = 0;
@@ -142,7 +159,26 @@ export function createSpringInteractions(stage, controller, audio, reduced) {
     if (active && active.phase !== 'approach') {
       const { entry } = active;
       active.time += dt;
-      if (entry.kind === 'bench') {
+      if (entry.kind === 'swing') {
+        stage.shadow.visible = false;
+        if (active.phase === 'stand') {
+          swing.angle(active.release * (1 - smooth(active.time / .48)));
+          swing.place(actor, 1);
+          const rise = smooth((active.time - .43) / .48);
+          actor.position.lerp(entry.stand, rise);
+          stage.setInteractionPose(1 - rise, 0);
+          if (active.time >= .91) reset();
+        } else {
+          const sit = reduced() ? 1 : smooth(active.time / .56);
+          const phase = Math.max(0, active.time - .56);
+          active.angle = reduced() ? 0 : .23 * smooth(phase / 1.35) * Math.sin(phase * 1.48);
+          swing.angle(active.angle);
+          swing.trailPhase = reduced() ? 0 : phase * 1.48;
+          swing.place(actor, sit);
+          actor.position.lerp(entry.stand, 1 - sit);
+          stage.setInteractionPose(sit, 0);
+        }
+      } else if (entry.kind === 'bench') {
         actor.rotation.y = 0;
         const sit = active.phase === 'stand' ? active.release * (1 - smooth(active.time / .43))
           : reduced() ? 1 : smooth(active.time / .56);
@@ -185,6 +221,11 @@ export function createSpringInteractions(stage, controller, audio, reduced) {
       case 'bench':
         eye.copy(point).add(vector(2.15, 1.95, 4.2));
         look.copy(point).add(vector(0, .83, .3));
+        break;
+      case 'swing':
+        eye.copy(point).add(vector(2.0, 2.6, 5.6));
+        look.copy(point).add(vector(.38, 2.12, 0));
+        fov = 48;
         break;
       case 'greenhouse':
         eye.copy(point).add(vector(-1.6, 2.43, 3));

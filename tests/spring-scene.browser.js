@@ -66,6 +66,60 @@ export async function checkSpringStage({ game, update, render, renderer, travell
       }));
     };
     const castle = object('spring-sky-castle');
+    const bow = castle.getObjectByName('Bow_Assembly');
+    const copperShell = object('Upper_Hull').material;
+    const copperPlate = object('Formed_upper_plate_01').material;
+    const finishes = (name) => {
+      const materials = new Set();
+      castle.getObjectByName(name).traverse(node => {
+        if (node.isMesh) materials.add(node.material);
+      });
+      return [...materials];
+    };
+    const cottages = finishes('COTTAGE_JOINERY');
+    assert(cottages.some(m => m.name === 'Weathered cedar siding' && m.map) &&
+      cottages.some(m => m.name.endsWith('Window pot')) && castle.getObjectByName('HULL_IVY'),
+      '春季宝箱应加载带木屋、盆花和船体常春藤的模型');
+    const murals = [];
+    castle.traverse(node => {
+      if (!node.isMesh || !node.material.name.startsWith('Cottage fresco | ')) return;
+      const uv = node.geometry.getAttribute('uv');
+      const corners = [[0, 0], [0, 1], [1, 0], [1, 1]];
+      // Chamfered boards leave a small physical gap between strips of paint.
+      assert(node.material.map && corners.every(([u, v]) => {
+        for (let i = 0; i < uv.count; i++) {
+          if (Math.abs(uv.getX(i) - u) < .003 && Math.abs(uv.getY(i) - v) < .003) return true;
+        }
+        return false;
+      }), '彩绘贴图应覆盖整面墙且保留四角 UV');
+      murals.push(node);
+    });
+    assert(murals.length === 15 && new Set(murals.map(node => node.material.map)).size === 15 &&
+      murals.filter(node => new THREE.Box3().setFromObject(node).max.x < 0).length === 8,
+      '城堡左侧应有八幅墙绘，右侧应有七幅墙绘');
+    for (const key of ['ensemble', 'mountains', 'snow-trip']) {
+      const painted = murals.find(node => node.material.name === 'Cottage fresco | ' + key);
+      assert(painted?.parent.name === 'COTTAGE_JOINERY' && painted.geometry.attributes.uv.count > 100,
+        '木屋墙绘应沿竖木板铺开');
+    }
+    for (const name of ['WEST_AUXILIARY_BOILERS', 'EAST_CONDENSER_HOUSE']) {
+      const shoulder = finishes(name).find(m => m.name.endsWith('Rolled bow shoulder iron'));
+      assert(shoulder?.map && shoulder.normalMap && shoulder.metalnessMap && shoulder !== copperShell,
+        '左右肩甲应使用独立的旧铁皮贴图');
+    }
+    for (const name of ['UNDERCARRIAGE_STUDY', 'RECESSED_TRANSMISSION_BAY', 'EXPOSED_DRIVE_TRAIN']) {
+      const materials = finishes(name);
+      assert(materials.some(m => m.name.endsWith('Blackened keel iron')) &&
+        !materials.some(m => /Blue gray boiler steel|Dark engine iron/.test(m.name)),
+      '船腹机械与传动框架应使用黑铁和锈棕色金属');
+    }
+    const bowParts = new Set();
+    bow.traverse(node => bowParts.add(node));
+    castle.traverse(node => {
+      if (node.isMesh && (node.material === copperShell || node.material === copperPlate)) {
+        assert(bowParts.has(node), '船首铜棕材质不能扩散到周边建筑和侧舷');
+      }
+    });
     const pressureHall = castle.getObjectByName('CENTRAL_BOILER_HALL');
     const tanks = castle.getObjectByName('WEST_AUXILIARY_BOILERS');
     const steam = object('spring-steam-0-1');
@@ -142,7 +196,9 @@ export async function checkSpringStage({ game, update, render, renderer, travell
       }
       assert(highest > .20 && lowest < -.30 && largestStep < .20, '翼帆应缓慢完成上拍和下拍');
       assert(longestGlide > 1.9 && longestGlide < 2.4, '每组拍翼之间应有约两秒滑翔');
-      assert(steaming && quiet, '烟囱应成阵喷蒸汽，中间有停歇');
+      assert(steaming && quiet, '烟囱应间歇冒烟');
+      assert(smoke.every(({ material: { color } }) => Math.max(color.r, color.g, color.b) < .1),
+        '烟囱排烟应保持深色');
     }
     const actor = object('spring-traveller');
     const pose = object('spring-traveller-pose');
@@ -150,14 +206,43 @@ export async function checkSpringStage({ game, update, render, renderer, travell
     const look = point('ANCHOR_CAMERA_LOOK_AT');
     const gardenDeck = castle.getObjectByName('REAR_GARDEN_DECK');
     assert(gardenDeck && castle.getObjectByName('GARDEN_HOUSE_TIERS') && castle.getObjectByName('REAR_DECK_CHERRY')
-      && castle.getObjectByName('VEGETATION_VINES_REFINED'), '游戏应加载高台花园、培育室和贯穿甲板的樱花灰模');
+      && castle.getObjectByName('VEGETATION_VINES_REFINED'), '游戏应加载高台花园、培育室和贯穿甲板的樱花树');
     const bounds = new THREE.Box3().setFromObject(castle);
     const size = bounds.getSize(new THREE.Vector3());
     const hull = new THREE.Box3();
-    for (const part of castle.children) if (part.name !== 'OUTBOARD_WINGS') hull.expandByObject(part);
+    // The aft houses, their cantilevers and attached trim project beyond the hull.
+    const overhangs = new Set(['OUTBOARD_WINGS', 'GARDEN_HOUSE_TIERS', 'STERN_TERRACES',
+      'COTTAGE_JOINERY', 'MOSS_ROOT']);
+    for (const part of castle.children) if (!overhangs.has(part.name)) hull.expandByObject(part);
     const hullSize = hull.getSize(new THREE.Vector3());
     assert(size.x > 36 && size.x < 43 && size.y > 27 && hullSize.z > hullSize.x * 2 && camera.far >= 200,
       '船身纵向应超过横宽两倍，翼展应保持在环绕镜头的工作范围内');
+    const tiers = castle.getObjectByName('GARDEN_HOUSE_TIERS');
+    const mainCherry = finishes('REAR_DECK_CHERRY');
+    const terraceMaterials = finishes('STERN_TERRACES');
+    for (const name of ['Cherry bark | weathered gray-brown plates', 'Cherry bark | fine-grain branches']) {
+      const bark = mainCherry.find(material => material.name === name);
+      assert(bark?.map && bark.normalMap && bark.roughnessMap && terraceMaterials.includes(bark),
+        '船尾樱花的主干和树枝应与中央樱花共用完整树皮材质');
+    }
+    const houses = new THREE.Box3().setFromObject(tiers);
+    const deck = new THREE.Box3().setFromObject(gardenDeck);
+    assert(castle.getObjectByName('STERN_TERRACES') && houses.min.x < deck.min.x - 3
+      && houses.max.x > deck.max.x + 3 && houses.max.x < size.x / 2 && houses.min.x > -size.x / 2,
+      '船尾两侧房间应突出花园平台，并保持在翼展之内');
+    const materialBounds = (group, suffix) => {
+      const box = new THREE.Box3();
+      group.traverse(node => {
+        if (node.isMesh && node.material.name.endsWith(suffix)) box.expandByObject(node);
+      });
+      assert(!box.isEmpty(), '缺少船尾材质 ' + suffix);
+      return box;
+    };
+    const roofs = materialBounds(tiers, 'Soft terracotta tiles');
+    const manor = materialBounds(tiers, ' | Starboard stair cottage');
+    const lawn = materialBounds(gardenDeck, 'Spring lawn');
+    assert(roofs.max.y < lawn.min.y && manor.max.y - manor.min.y > 5 && manor.min.x > deck.max.x,
+      '船尾右侧应有一栋外挑的两层大屋，所有屋脊应低于花园地面');
     const vertices = [];
     castle.traverse((mesh) => {
       if (!mesh.isMesh) return;
@@ -209,14 +294,35 @@ export async function checkSpringStage({ game, update, render, renderer, travell
       const moss = castle.getObjectByName('MOSS_HOUSE_FRONT_HANGING_PORT_COTTAGE');
       const mossMesh = moss?.children.find(part => part.isMesh && part.material.vertexColors);
       const mossShade = mossMesh?.geometry.getAttribute('color');
-      assert(mossShade, '房屋苔藓应从当前 GLB 读取独立模型和灰阶顶点');
-      for (let i = 0; i < mossShade.count; i++) {
-        assert(mossShade.getX(i) === mossShade.getY(i) && mossShade.getY(i) === mossShade.getZ(i),
-          '苔藓灰模的顶点应保持中性灰阶');
-      }
+      assert(mossShade && mossShade.getY(0) > mossShade.getX(0) && mossShade.getY(0) > mossShade.getZ(0),
+        '房屋苔藓应从当前 GLB 读取独立模型和绿色顶点色');
       const target = new THREE.Box3().setFromObject(moss).getCenter(new THREE.Vector3());
       const eye = camera.position.clone();
       const facing = camera.quaternion.clone();
+      camera.position.set(-19.8, 5.3, 12.6);
+      camera.lookAt(-7, 4.5, 12.2);
+      await capture('spring-castle-port-murals.png');
+      camera.position.set(18.85, 5.15, 4.87);
+      camera.lookAt(6.82, 4.55, 4.68);
+      await capture('spring-castle-starboard-murals.png');
+      camera.position.set(14.1, 5.9, -21.35);
+      camera.lookAt(8.2, 5.48, -18.95);
+      await capture('spring-castle-heart-mural.png');
+      camera.position.set(0, 5.6, -40);
+      camera.lookAt(0, 4.2, -13);
+      await capture('spring-castle-stern.png');
+      camera.position.set(31, 6.7, -16.6);
+      camera.lookAt(7, 4.4, -11.2);
+      await capture('spring-castle-stern-manor.png');
+      camera.position.set(-29, 6.7, -14.8);
+      camera.lookAt(-7, 4.4, -10);
+      await capture('spring-castle-stern-port.png');
+      camera.position.set(-17.3, 2.55, -13.15);
+      camera.lookAt(-11.2, 1.88, -13.92);
+      await capture('spring-castle-ensemble.png');
+      camera.position.set(-7.7, 2.8, -21.9);
+      camera.lookAt(-5.35, 1.94, -17.1);
+      await capture('spring-castle-terrace-bark.png');
       camera.position.copy(target).add(new THREE.Vector3(-2.5, 3.8, 6.5));
       camera.lookAt(target);
       await capture('spring-castle-house-moss.png');
@@ -251,12 +357,15 @@ export async function checkSpringStage({ game, update, render, renderer, travell
       camera.quaternion.copy(facing);
       camera.updateMatrixWorld();
     }
+    const jaw = object('Bow_JawPivot');
+    const closed = jaw.quaternion.clone();
     button('BOARD').click();
     if (!mobile) {
       assert(state() === 'TAKEOFF', '登堡应先进入起飞阶段');
-      frames(16);
-      assert(pose.scale.y < pose.scale.x, '起飞前应下蹲准备');
-      frames(95);
+      frames(25);
+      assert(!actor.visible && jaw.quaternion.angleTo(closed) > .3, '登堡时应先让船首张开');
+      frames(91);
+      assert(state() === 'ASCENT' && actor.visible && jaw.quaternion.angleTo(closed) < 1e-6, '下颚闭合后应接上角色飞行');
       let previous = actor.position.clone();
       let angle = 0, lastAngle, orbitSamples = 0;
       let underCaptured = false, orbitCaptured = false;
@@ -301,6 +410,36 @@ export async function checkSpringStage({ game, update, render, renderer, travell
     await capture(mobile ? 'spring-castle-mobile.png' : 'spring-castle-landing.png');
 
     if (!mobile) {
+      const followRange = camera.position.distanceTo(actor.position);
+      frames(100);
+      const idleRange = camera.position.distanceTo(actor.position);
+      assert(idleRange > followRange + 2, '停步后应拉远第三人称镜头');
+      const zoom = (deltaY) => dialog.dispatchEvent(new WheelEvent('wheel', { deltaY, cancelable: true }));
+      zoom(1500);
+      frames(48);
+      assert(camera.position.distanceTo(actor.position) > 28, '停步时滚轮应能拉到城堡观赏距离');
+      const sight = projected(look);
+      assert(Math.abs(sight.x) < .07 && Math.abs(sight.y) < .07, '远景应围绕城堡中心取景');
+      assert(Math.abs(camera.position.y - look.y) < 6, '首次拉远时应接近平视船首');
+      await capture('spring-castle-sightseeing.png');
+      const orbit = (dx, dy) => {
+        dialog.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 2, clientX: 550, clientY: 370 }));
+        dialog.dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, clientX: 550 + dx, clientY: 370 + dy }));
+        dialog.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2 }));
+        frames(48);
+      };
+      orbit(0, -55);
+      assert(camera.position.y < look.y - 10, '纯竖向上拖应能从下方看到船腹');
+      await capture('spring-castle-below.png');
+      orbit(0, 180);
+      assert(camera.position.y > look.y + 30, '反向拖动应能俯视花园');
+      await capture('spring-castle-above.png');
+      orbit(90, -125);
+      assert(camera.position.x < look.x - 20 && Math.abs(projected(look).y) < .02, '斜向拖动应绕城堡中心旋转');
+      await capture('spring-castle-sightseeing-side.png');
+      orbit(-90, 0);
+      zoom(-1500);
+      frames(48);
       const overlook = point('ANCHOR_STERN_STAIR_LANDING');
       const eye = camera.position.clone();
       const facing = camera.quaternion.clone();
@@ -316,6 +455,7 @@ export async function checkSpringStage({ game, update, render, renderer, travell
       camera.updateMatrixWorld();
       held('KeyW');
       frames(38);
+      assert(camera.position.distanceTo(actor.position) < idleRange - 2, '恢复行走应回到跟随距离');
       held('KeyW', 'keyup');
       frames(22);
       assert(actor.position.z < landing.z - 1.3, 'W 应向前移动');
@@ -431,13 +571,40 @@ export async function checkSpringStage({ game, update, render, renderer, travell
     frames(45);
     assert(state() === 'FREE_EXPLORATION' && Math.abs(pose.position.z) < .01, '点击起身应恢复站姿和行走');
 
+    const swing = object('spring-cherry-swing');
+    const swingFloor = swing.getWorldPosition(new THREE.Vector3());
+    actor.position.copy(swingFloor).z += 1.28;
+    frames(4);
+    if (mobile) button('NEARBY').click();
+    else held('KeyE');
+    frames(108);
+    assert(state() === 'INTERACTING' && pose.position.z < -.42 && object('spring-castle-glow').visible,
+      '主角应坐在中央树下的秋千上，且城堡光效已加载');
+    const rider = actor.position.clone();
+    const seat = point('spring-swing-seat');
+    frames(55);
+    const frozen = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const riderTravel = actor.position.distanceTo(rider);
+    const seatTravel = point('spring-swing-seat').distanceTo(seat);
+    assert(frozen ? riderTravel < .01 && seatTravel < .01 : riderTravel > .2 && seatTravel > .2,
+      '秋千应同步摆动，并在减少动态效果时保持静止');
+    if (!mobile) await capture('spring-castle-swing.png');
+    if (mobile) button('PROP_DONE').click();
+    else held('KeyE');
+    frames(75);
+    assert(state() === 'FREE_EXPLORATION' && Math.abs(actor.position.y - swingFloor.y) < .02
+      && Math.abs(actor.rotation.x) < .01, '下秋千应回到平台并恢复站姿');
+
+    const glass = castle.getObjectsByProperty('isMesh', true)
+      .find((mesh) => mesh.material.name === 'Spring sample | Greenhouse glazing');
+    const glassAtRest = glass?.material.opacity;
     use('GREENHOUSE_ENTRY', 0, 1.2);
     frames(48);
-    const glass = object('Conservatory_glass');
-    assert(glass.material.transparent && glass.material.opacity < .5 && object('spring-greenhouse-plants').visible,
+    assert(glass?.material.transparent && glass.material.opacity < glassAtRest && object('spring-greenhouse-plants').visible,
       '温室应露出可观察的内部植株');
     if (!mobile) await capture('spring-castle-conservatory.png');
     endInteraction();
+    assert(glass.material.opacity === glassAtRest, '离开温室应恢复玻璃原来的透明度');
 
     use('TELESCOPE', 1.2, 0);
     frames(110);

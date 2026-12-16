@@ -269,9 +269,17 @@ export async function checkGame(app, capture, reloaded = false) {
       assert(spring.open && !dialog.open && game.modal() && traveller.position.distanceTo(feet) < .001,
         '春季应进入独立花园并锁定地图输入');
       assert(await game.spring.photosReady, '首次开箱应读取导入的照片');
-      await game.spring.ready;
+      const { castle } = await game.spring.ready;
       step(34);
       assert(spring.dataset.state === 'BOARD_PROMPT', '城堡加载完成后应能登堡');
+      const bow = castle.getObjectByName('Bow_LowerJaw_MainShell');
+      const pennant = castle.getObjectByName('PENNANT_CROWN_02');
+      assert(bow?.material.map && bow.material.normalMap
+        && pennant?.children.some((mesh) => mesh.material?.name.endsWith('Signal cloth red')),
+      '地图宝箱应加载带烘焙材质和五色旗的上色城堡');
+      assert(!spring.querySelector('.spring-jaw-controls'), '正式宝箱入口应隐藏下颚调试控件');
+      render(0);
+      await capture('spring-treasure-castle.png');
       key('Escape');
       spring.querySelector('[data-panel="exit"] [data-action="LEAVE"]').click();
       step(17);

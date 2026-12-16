@@ -21,8 +21,8 @@ export function disposeSpringModel(model) {
   for (const resource of resources) resource.dispose();
 }
 
-export async function loadSpringCastle(signal, jawPreview = false) {
-  const asset = base + (jawPreview ? 'mechanical-jaw' : 'stacked-tree-detail');
+export async function loadSpringCastle(signal, grayPreview = false) {
+  const asset = base + (grayPreview ? 'mechanical-jaw' : 'lookdev');
   const [model, navigation] = await Promise.allSettled([
     new GLTFLoader().loadAsync(asset + '.glb'),
     fetch(asset + '.json', { signal }).then((response) => {
